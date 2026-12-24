@@ -1557,8 +1557,7 @@
       const trainCd = fmtCd(a.trainCooldownUntil);
       const mealCd = fmtCd(a.mealCooldownUntil);
       const canRetire = a.level >= LIMITS.maxLevel;
-      const trainBlocked = a.sleeping || trainCd !== 'Listo' || state.daily.trainingsUsed >= LIMITS.trainings;
-
+      const trainBlocked = a.sleeping || (!hasCoolBoost() && (trainCd !== 'Listo' || state.daily.trainingsUsed >= LIMITS.trainings));
       return `
         <div class="card">
           <div class="stage">
