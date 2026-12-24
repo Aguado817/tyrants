@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1a1412" />
+  <title>Tyrants</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="sprites/icon-192.png" />
+  <link rel="apple-touch-icon" href="sprites/icon-192.png" />
+  <style>
+    :root {
+      --bg-overlay: rgba(12, 10, 12, 0.72);
+      --panel: rgba(22, 20, 24, 0.88);
+      --panel-border: #5a4632;
+      --gold: #e8b84b;
+      --red: #d94336;
+      --blue: #3b82f6;
+      --green: #38b764;
+      --text: #f3ece1;
+      --muted: #b8aa99;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      color: var(--text);
+      min-height: 100dvh;
+      background-color: #0d0f12;
+      background-image:
+        linear-gradient(var(--bg-overlay), rgba(10, 8, 10, 0.86)),
+        url('sprites/bg_worldwar.jpeg');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: 10px 12px 76px;
+      gap: 10px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--panel);
+      border: 2px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      backdrop-filter: blur(4px);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      color: var(--gold);
+      font-size: 1.15rem;
+      text-transform: uppercase;
+    }
+    .brand img {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      image-rendering: pixelated;
+    }
+    .resources {
+      display: flex;
+      gap: 10px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    .pill {
+      background: rgba(0,0,0,0.45);
+      border: 1px solid rgba(232,184,75,0.4);
+      padding: 3px 8px;
+      border-radius: 999px;
+      color: var(--gold);
+    }
+
+    .card {
+      background: var(--panel);
+      border: 2px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 12px;
+      backdrop-filter: blur(4px);
+    }
+    .card h2 {
+      margin: 0 0 8px;
+      font-size: 1rem;
+      color: var(--gold);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .stage {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 210px;
+      border-radius: 10px;
+      background: radial-gradient(circle at 50% 75%, rgba(232, 184, 75, 0.16), rgba(0, 0, 0, 0.35) 70%);
+      border: 1px solid rgba(255,255,255,0.08);
+      padding: 12px;
+    }
+    .stage-sprite {
+      width: 148px;
+      height: 148px;
+      object-fit: contain;
+      image-rendering: pixelated;
+      filter: drop-shadow(0 8px 6px rgba(0,0,0,0.65));
+      transition: transform 0.2s ease;
+    }
+    .stage-sprite.sleeping { filter: brightness(0.65) drop-shadow(0 8px 6px rgba(0,0,0,0.65)); }
+    .stage-badge {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 7px;
+      border-radius: 6px;
+      text-transform: uppercase;
+    }
+    .bando-right { background: rgba(59,130,246,0.28); border: 1px solid var(--blue); color: #93c5fd; }
+    .bando-left { background: rgba(217,67,54,0.28); border: 1px solid var(--red); color: #fca5a5; }
+    .stage-lvl {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      font-size: 0.82rem;
+      font-weight: 900;
+      background: rgba(0,0,0,0.65);
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+    .sleep-tag {
+      position: absolute;
+      bottom: 8px;
+      background: rgba(30, 58, 138, 0.85);
+      border: 1px solid #93c5fd;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .bars { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+    .bar-row { display: flex; align-items: center; gap: 8px; font-size: 0.78rem; }
+    .bar-label { width: 64px; color: var(--muted); font-weight: 700; }
+    .bar-track {
+      flex: 1;
+      height: 10px;
+      background: rgba(0,0,0,0.55);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    .bar-fill { height: 100%; transition: width 0.25s ease; }
+    .fill-exp { background: linear-gradient(90deg, #eab308, #fde047); }
+    .fill-hunger { background: linear-gradient(90deg, #ea580c, #fb923c); }
+    .fill-energy { background: linear-gradient(90deg, #16a34a, #4ade80); }
+    .bar-val { width: 58px; text-align: right; font-variant-numeric: tabular-nums; font-size: 0.75rem; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+      margin-top: 10px;
+      text-align: center;
+    }
+    .stat-box {
+      background: rgba(0,0,0,0.4);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 6px;
+      padding: 5px 2px;
+      font-size: 0.72rem;
+    }
+    .stat-box strong { display: block; font-size: 0.9rem; color: var(--text); }
+    .stat-up { color: #4ade80 !important; }
+    .stat-down { color: #f87171 !important; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border-radius: 8px;
+      border: 1px solid var(--panel-border);
+      background: rgba(42, 36, 34, 0.95);
+      color: var(--text);
+      padding: 9px 10px;
+      font-weight: 700;
+      font-size: 0.84rem;
+      transition: transform 0.08s, filter 0.15s;
+    }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-gold { background: linear-gradient(180deg, #c6922c, #8c5f14); border-color: #f4d06f; color: #fff; }
+    .btn-red { background: linear-gradient(180deg, #b83227, #7f1d1d); border-color: #f87171; color: #fff; }
+    .btn-blue { background: linear-gradient(180deg, #2563eb, #1e3a8a); border-color: #93c5fd; color: #fff; }
+    .btn-dev {
+      background: rgba(120, 53, 15, 0.55);
+      border: 1px dashed var(--gold);
+      color: #fde68a;
+      font-size: 0.75rem;
+      padding: 6px 8px;
+    }
+
+    .subinfo {
+      font-size: 0.76rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .roster-pick {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .pick-card {
+      background: rgba(0,0,0,0.45);
+      border: 2px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      text-align: left;
+    }
+    .pick-card:hover { border-color: var(--gold); }
+    .pick-card img {
+      width: 52px;
+      height: 52px;
+      object-fit: contain;
+      image-rendering: pixelated;
+    }
+    .pick-name { font-weight: 800; font-size: 0.88rem; }
+    .pick-role { font-size: 0.7rem; color: var(--muted); }
+
+    .gym-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: rgba(0,0,0,0.42);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 6px;
+    }
+    .gym-meta { font-size: 0.74rem; color: var(--muted); }
+
+    .aposento-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(0,0,0,0.42);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 10px;
+      padding: 8px;
+      margin-bottom: 8px;
+    }
+    .aposento-item img { width: 58px; height: 58px; image-rendering: pixelated; object-fit: contain; }
+
+    .toast {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(20, 18, 22, 0.96);
+      border: 2px solid var(--gold);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      z-index: 100;
+      max-width: 92vw;
+      text-align: center;
+      display: none;
+    }
+
+    .nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      background: rgba(16, 14, 18, 0.95);
+      border-top: 2px solid var(--panel-border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px 4px;
+      gap: 4px;
+      z-index: 50;
+    }
+    .nav button {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 0.72rem;
+      padding: 6px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .nav button.active {
+      color: var(--gold);
+      background: rgba(232,184,75,0.12);
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <img src="sprites/icon-192.png" alt="Tyrants" onerror="this.style.display='none'" />
+        <span>TYRANTS</span>
+      </div>
+      <div class="resources">
+        <span class="pill">🪙 <span id="ui-coins">200</span></span>
+        <span class="pill">🎟️ <span id="ui-tickets">3</span>/3</span>
+      </div>
+    </header>
+
+    <main id="view"></main>
+  </div>
+
+  <nav class="nav">
+    <button id="nav-raise" class="active" onclick="setTab('raise')">🎖️<span>Crianza</span></button>
+    <button id="nav-gyms" onclick="setTab('gyms')">🏟️<span>Gimnasios</span></button>
+    <button id="nav-aposento" onclick="setTab('aposento')">🏛️<span>Aposento</span></button>
+    <button id="nav-arena" onclick="setTab('arena')">⚔️<span>Arena</span></button>
+  </nav>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    const LEADERS = [
+      { id: 'franco',    name: 'Franco',    bando: 'right', role: 'Tanque Defensivo',  base: { hp: 115, atk: 75, def: 110, spAtk: 70, spd: 55 } },
+      { id: 'hitler',    name: 'Hitler',    bando: 'right', role: 'Cañón de Cristal',  base: { hp: 80,  atk: 90, def: 65,  spAtk: 120, spd: 95 } },
+      { id: 'mussolini', name: 'Mussolini', bando: 'right', role: 'Luchador Brusco',   base: { hp: 95,  atk: 105, def: 85, spAtk: 75, spd: 80 } },
+      { id: 'pinochet',  name: 'Pinochet',  bando: 'right', role: 'Control Táctico',   base: { hp: 90,  atk: 95, def: 95,  spAtk: 85, spd: 85 } },
+      { id: 'hirohito',  name: 'Hirohito',  bando: 'right', role: 'Estratega Veloz',   base: { hp: 85,  atk: 75, def: 80,  spAtk: 105, spd: 105 } },
+      { id: 'fidel',     name: 'Fidel',     bando: 'left',  role: 'Resistencia Pura',  base: { hp: 120, atk: 85, def: 95,  spAtk: 85, spd: 65 } },
+      { id: 'che',       name: 'Che',       bando: 'left',  role: 'Asesino Veloz',     base: { hp: 80,  atk: 110, def: 65, spAtk: 80, spd: 115 } },
+      { id: 'stalin',    name: 'Stalin',    bando: 'left',  role: 'Coloso de Acero',   base: { hp: 110, atk: 105, def: 100, spAtk: 75, spd: 60 } },
+      { id: 'mao',       name: 'Mao',       bando: 'left',  role: 'Orador Especial',   base: { hp: 95,  atk: 70, def: 85,  spAtk: 115, spd: 80 } },
+      { id: 'lenin',     name: 'Lenin',     bando: 'left',  role: 'Táctico Supremo',   base: { hp: 85,  atk: 75, def: 80,  spAtk: 110, spd: 100 } }
+    ];
+
+    const PERSONALITIES = [
+      { name: 'Belicista',   up: 'atk',   down: 'spAtk' },
+      { name: 'Bruto',       up: 'atk',   down: 'spd'   },
+      { name: 'Temerario',   up: 'atk',   down: 'def'   },
+      { name: 'Demagogo',    up: 'spAtk', down: 'atk'   },
+      { name: 'Iluminado',   up: 'spAtk', down: 'def'   },
+      { name: 'Dogmático',   up: 'spAtk', down: 'spd'   },
+      { name: 'Paranoico',   up: 'def',   down: 'atk'   },
+      { name: 'Hermético',   up: 'def',   down: 'spAtk' },
+      { name: 'Bunkerizado', up: 'def',   down: 'spd'   },
+      { name: 'Impulsivo',   up: 'spd',   down: 'def'   },
+      { name: 'Agitador',    up: 'spd',   down: 'atk'   },
+      { name: 'Pragmático',  up: null,    down: null    }
+    ];
+
+    const MEALS = [
+      { id: 'ration',  name: 'Ración Básica',     cost: 0,   expPct: 0.25, hunger: 30, energy: 0  },
+      { id: 'coffee',  name: 'Café / Mate',       cost: 40,  expPct: 0.30, hunger: 10, energy: 30 },
+      { id: 'typical', name: 'Comida Típica',     cost: 120, expPct: 0.40, hunger: 45, energy: 10 },
+      { id: 'banquet', name: 'Banquete de Estado',cost: 300, expPct: 0.50, hunger: 60, energy: 20 }
+    ];
+
+    const GYMS = [
+      { tier: 1, recLvl: 4,  right: 'Plaza del Botellón',      left: 'Peña de Bar de Barrio',     exp: 60,  coins: 40  },
+      { tier: 2, recLvl: 10, right: 'Mercadillo de Pulseras',  left: 'Club de Golf Privado',      exp: 110, coins: 75  },
+      { tier: 3, recLvl: 16, right: 'Asamblea de Facultad',    left: 'Tertulia de Sobremesa',     exp: 170, coins: 120 },
+      { tier: 4, recLvl: 22, right: 'Centro Social Okupado',   left: 'Desfile de Nostálgicos',    exp: 240, coins: 175 },
+      { tier: 5, recLvl: 28, right: 'Batucada Interminable',   left: 'Logia de Ultraderecha',     exp: 320, coins: 240 },
+      { tier: 6, recLvl: 34, right: 'Festival Indie Verano',   left: 'Mansión del Terrateniente', exp: 420, coins: 320 },
+      { tier: 7, recLvl: 40, right: 'Gran Acampada en Sol',    left: 'Cuartel del Alto Mando',    exp: 550, coins: 420 },
+      { tier: 8, recLvl: 46, right: 'Comuna Hippie Suprema',   left: 'Búnker del Caudillo Rival', exp: 720, coins: 550 }
+    ];
+
+    const LIMITS = {
+      maxLevel: 50,
+      trainings: 5,
+      meals: 5,
+      cooldownMs: 10 * 60 * 1000,
+      gymTickets: 3,
+      gymRepeats: 2,
+      sleepEnergyPerMin: 3
+    };
+
+    const SAVE_KEY = 'tyrants_save_v1';
+    let currentTab = 'raise';
+
+    function todayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+
+    function defaultState() {
+      return {
+        coins: 200,
+        lastDay: todayStr(),
+        daily: { trainingsUsed: 0, mealsUsed: 0, gymTicketsLeft: LIMITS.gymTickets, gymClearsToday: {} },
+        active: null,
+        aposento: []
+      };
+    }
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return defaultState();
+        return { ...defaultState(), ...JSON.parse(raw) };
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    }
+
+    function checkDailyReset() {
+      const today = todayStr();
+      if (state.lastDay !== today) {
+        state.lastDay = today;
+        state.daily = { trainingsUsed: 0, mealsUsed: 0, gymTicketsLeft: LIMITS.gymTickets, gymClearsToday: {} };
+        saveState();
+      }
+    }
+
+    function expForLevel(lvl) { return 70 + 14 * lvl; }
+
+    function stageForLevel(lvl) {
+      if (lvl >= 35) return 5;
+      if (lvl >= 21) return 4;
+      if (lvl >= 14) return 3;
+      if (lvl >= 6)  return 2;
+      return 1;
+    }
+
+    function stageTitle(stage) {
+      return ['', 'Bebé', 'Niño', 'Adolescente', 'Joven', 'Líder Supremo'][stage];
+    }
+
+    function spriteUrl(id, lvl) {
+      return `sprites/${id}_${stageForLevel(lvl)}.png`;
+    }
+
+    function calcStats(unit) {
+      const tpl = LEADERS.find(l => l.id === unit.leaderId);
+      const mult = 0.5 + (unit.level / 50) * 1.5;
+      const p = unit.personality;
+      const out = {};
+      for (const k of ['hp', 'atk', 'def', 'spAtk', 'spd']) {
+        let val = tpl.base[k] * mult;
+        if (k !== 'hp') {
+          if (p.up === k) val *= 1.10;
+          if (p.down === k) val *= 0.90;
+        }
+        out[k] = Math.round(val);
+      }
+      return out;
+    }
+
+    function updateSleepProgress() {
+      const a = state.active;
+      if (!a || !a.sleeping) return;
+      const now = Date.now();
+      const mins = (now - a.lastTick) / 60000;
+      if (mins > 0) {
+        a.energy = Math.min(100, a.energy + mins * LIMITS.sleepEnergyPerMin);
+        a.lastTick = now;
+        if (a.energy >= 100) {
+          a.energy = 100;
+          a.sleeping = false;
+          toast('¡Energía al 100%! Tu líder se ha despertado.');
+        }
+        saveState();
+      }
+    }
+
+    function addExp(unit, amount) {
+      if (unit.level >= LIMITS.maxLevel) return;
+      const prevStage = stageForLevel(unit.level);
+      unit.exp += Math.round(amount);
+      let leveled = 0;
+      while (unit.level < LIMITS.maxLevel && unit.exp >= expForLevel(unit.level)) {
+        unit.exp -= expForLevel(unit.level);
+        unit.level++;
+        state.coins += 15 + 3 * unit.level;
+        leveled++;
+      }
+      if (unit.level >= LIMITS.maxLevel) unit.exp = 0;
+      const newStage = stageForLevel(unit.level);
+      if (newStage > prevStage) {
+        toast(`🔥 ¡EVOLUCIÓN! Ahora es Etapa ${newStage} (${stageTitle(newStage)})`);
+      } else if (leveled > 0) {
+        toast(`⬆️ ¡Subió a Nivel ${unit.level}!`);
+      }
+    }
+
+    function startLeader(leaderId) {
+      const p = PERSONALITIES[Math.floor(Math.random() * PERSONALITIES.length)];
+      state.active = {
+        uid: 'u_' + Date.now(),
+        leaderId,
+        level: 1,
+        exp: 0,
+        hunger: 80,
+        energy: 100,
+        sleeping: false,
+        lastTick: Date.now(),
+        trainCooldownUntil: 0,
+        mealCooldownUntil: 0,
+        personality: p,
+        learnedMoves: [],
+        equippedMoves: []
+      };
+      saveState();
+      toast(`¡Has reclutado a ${LEADERS.find(l=>l.id===leaderId).name} (${p.name})!`);
+      render();
+    }
+
+    function doTrain() {
+      const a = state.active;
+      if (!a) return;
+      if (a.sleeping) return toast('Despierta primero a tu líder.');
+      if (state.daily.trainingsUsed >= LIMITS.trainings) return toast('Límite de 5 entrenamientos diarios alcanzado.');
+      if (Date.now() < a.trainCooldownUntil) return toast('Espera a que termine el descanso de entrenamiento.');
+      if (a.energy < 25) return toast('Energía insuficiente (necesitas 25%). Ponlo a dormir.');
+      if (a.hunger < 20) return toast('Tiene demasiada hambre (necesitas 20%).');
+
+      a.energy = Math.max(0, a.energy - 25);
+      a.hunger = Math.max(0, a.hunger - 20);
+      state.daily.trainingsUsed++;
+      a.trainCooldownUntil = Date.now() + LIMITS.cooldownMs;
+
+      const gain = Math.round(expForLevel(a.level) * 1.10);
+      const coinsGain = 20 + 2 * a.level;
+      state.coins += coinsGain;
+      addExp(a, gain);
+      saveState();
+      toast(`💪 Entrenamiento: +${gain} EXP y +${coinsGain} monedas.`);
+      render();
+    }
+
+    function doMeal(mealId) {
+      const a = state.active;
+      if (!a) return;
+      if (a.sleeping) return toast('Despierta primero a tu líder.');
+      if (state.daily.mealsUsed >= LIMITS.meals) return toast('Límite de 5 comidas diarias alcanzado.');
+      if (Date.now() < a.mealCooldownUntil) return toast('Espera a que termine el descanso de comida.');
+
+      const meal = MEALS.find(m => m.id === mealId);
+      if (state.coins < meal.cost) return toast('No tienes suficientes monedas.');
+
+      state.coins -= meal.cost;
+      state.daily.mealsUsed++;
+      a.mealCooldownUntil = Date.now() + LIMITS.cooldownMs;
+      a.hunger = Math.min(100, a.hunger + meal.hunger);
+      a.energy = Math.min(100, a.energy + meal.energy);
+
+      const gain = Math.round(expForLevel(a.level) * meal.expPct);
+      addExp(a, gain);
+      saveState();
+      toast(`🍽️ ${meal.name}: +${gain} EXP.`);
+      render();
+    }
+
+    function toggleSleep() {
+      const a = state.active;
+      if (!a) return;
+      updateSleepProgress();
+      a.sleeping = !a.sleeping;
+      a.lastTick = Date.now();
+      saveState();
+      toast(a.sleeping ? '💤 Durmiendo (+3% energía/min)...' : '☀️ Líder despierto y listo.');
+      render();
+    }
+
+    function sendToAposento() {
+      const a = state.active;
+      if (!a) return;
+      if (a.level < LIMITS.maxLevel) {
+        if (!confirm(`Tu líder está al Nv. ${a.level}. ¿Seguro que quieres guardarlo ya en El Aposento y empezar uno nuevo?`)) return;
+      }
+      state.aposento.push(a);
+      state.active = null;
+      saveState();
+      toast('🏛️ Guardado en El Aposento. ¡Ya puedes criar otro tirano!');
+      render();
+    }
+
+    function gymWinChance(lvl, recLvl) {
+      const diff = lvl - recLvl;
+      const pct = diff >= 0 ? 75 + diff * 8 : 75 + diff * 15;
+      return Math.max(5, Math.min(98, pct));
+    }
+
+    function fightGym(tier) {
+      const a = state.active;
+      if (!a) return toast('Necesitas un líder activo para desafiar gimnasios.');
+      if (a.sleeping) return toast('Despierta primero a tu líder.');
+      if (state.daily.gymTicketsLeft <= 0) return toast('Sin tickets de gimnasio hoy (3/día).');
+      const usedToday = state.daily.gymClearsToday[tier] || 0;
+      if (usedToday >= LIMITS.gymRepeats) return toast('Máximo 2 repeticiones hoy en este gimnasio.');
+
+      const gym = GYMS.find(g => g.tier === tier);
+      const chance = gymWinChance(a.level, gym.recLvl) / 100;
+
+      state.daily.gymTicketsLeft--;
+      state.daily.gymClearsToday[tier] = usedToday + 1;
+
+      if (Math.random() < chance) {
+        state.coins += gym.coins;
+        addExp(a, gym.exp);
+        toast(`🏆 ¡Victoria en Gimnasio ${tier}! +${gym.exp} EXP y +${gym.coins} monedas.`);
+      } else {
+        const consolation = Math.round(gym.exp * 0.25);
+        addExp(a, consolation);
+        toast(`💀 Derrota en Gimnasio ${tier}... +${consolation} EXP de consolación.`);
+      }
+      saveState();
+      render();
+    }
+
+    function devSkipAll() {
+      state.daily = { trainingsUsed: 0, mealsUsed: 0, gymTicketsLeft: LIMITS.gymTickets, gymClearsToday: {} };
+      if (state.active) {
+        state.active.trainCooldownUntil = 0;
+        state.active.mealCooldownUntil = 0;
+        state.active.energy = 100;
+        state.active.hunger = 100;
+        state.active.sleeping = false;
+      }
+      saveState();
+      toast('⚡ [DEV] Esperas saltadas y día reiniciado.');
+      render();
+    }
+
+    let toastTimer;
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.style.display = 'none', 2800);
+    }
+
+    function fmtCd(until) {
+      const s = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+      if (s <= 0) return 'Listo';
+      return `${Math.floor(s / 60)}:${String(s % 60).padStart(2,'0')}`;
+    }
+
+    function setTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+      document.getElementById('nav-' + tab).classList.add('active');
+      render();
+    }
+
+    function renderRaise() {
+      const a = state.active;
+      if (!a) {
+        return `
+          <div class="card">
+            <h2>Recluta a tu próximo Tirano</h2>
+            <p style="font-size:0.82rem;color:var(--muted);margin:0 0 10px;">
+              Elige un líder para criarlo hasta Nivel 50 y enviarlo a El Aposento.
+            </p>
+            <div class="roster-pick">
+              ${LEADERS.map(l => `
+                <button class="pick-card" onclick="startLeader('${l.id}')">
+                  <img src="sprites/${l.id}_1.png" alt="${l.name}" onerror="this.style.opacity=0.3" />
+                  <div>
+                    <div class="pick-name">${l.name}</div>
+                    <div class="pick-role">${l.bando === 'right' ? '🔵 Derecha' : '🔴 Izquierda'} · ${l.role}</div>
+                  </div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      const tpl = LEADERS.find(l => l.id === a.leaderId);
+      const stats = calcStats(a);
+      const stg = stageForLevel(a.level);
+      const needExp = expForLevel(a.level);
+      const expPct = a.level >= LIMITS.maxLevel ? 100 : Math.min(100, (a.exp / needExp) * 100);
+      const trainCd = fmtCd(a.trainCooldownUntil);
+      const mealCd = fmtCd(a.mealCooldownUntil);
+
+      return `
+        <div class="card">
+          <div class="stage">
+            <span class="stage-badge ${tpl.bando === 'right' ? 'bando-right' : 'bando-left'}">
+              ${tpl.bando === 'right' ? 'Derecha' : 'Izquierda'} · ${stageTitle(stg)}
+            </span>
+            <span class="stage-lvl">Nv. ${a.level}/${LIMITS.maxLevel}</span>
+            <img class="stage-sprite ${a.sleeping ? 'sleeping' : ''}" src="${spriteUrl(a.leaderId, a.level)}" alt="${tpl.name}" />
+            ${a.sleeping ? '<div class="sleep-tag">💤 Durmiendo (+3%/min)</div>' : ''}
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
+            <div>
+              <strong style="font-size:1.05rem;">${tpl.name}</strong>
+              <span style="font-size:0.78rem;color:var(--gold);margin-left:6px;">${a.personality.name}</span>
+            </div>
+            <button class="btn-dev" onclick="devSkipAll()">⚡ Saltar esperas / Día</button>
+          </div>
+
+          <div class="bars">
+            <div class="bar-row">
+              <span class="bar-label">EXP</span>
+              <div class="bar-track"><div class="bar-fill fill-exp" style="width:${expPct}%"></div></div>
+              <span class="bar-val">${a.level >= LIMITS.maxLevel ? 'MAX' : `${a.exp}/${needExp}`}</span>
+            </div>
+            <div class="bar-row">
+              <span class="bar-label">Hambre</span>
+              <div class="bar-track"><div class="bar-fill fill-hunger" style="width:${a.hunger}%"></div></div>
+              <span class="bar-val">${Math.round(a.hunger)}%</span>
+            </div>
+            <div class="bar-row">
+              <span class="bar-label">Energía</span>
+              <div class="bar-track"><div class="bar-fill fill-energy" style="width:${a.energy}%"></div></div>
+              <span class="bar-val">${Math.round(a.energy)}%</span>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            ${[
+              ['hp', 'PS'], ['atk', 'ATQ'], ['def', 'DEF'], ['spAtk', 'ESP'], ['spd', 'VEL']
+            ].map(([k, label]) => {
+              const cls = a.personality.up === k ? 'stat-up' : (a.personality.down === k ? 'stat-down' : '');
+              return `<div class="stat-box">${label}<strong class="${cls}">${stats[k]}</strong></div>`;
+            }).join('')}
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="subinfo">
+            <span>💪 Entrenamientos hoy: <strong>${state.daily.trainingsUsed}/${LIMITS.trainings}</strong></span>
+            <span>⏳ ${trainCd}</span>
+          </div>
+          <div class="grid-2" style="margin-bottom:10px;">
+            <button class="btn-gold" onclick="doTrain()" ${a.sleeping || trainCd !== 'Listo' ? 'disabled' : ''}>Entrenar (-25⚡)</button>
+            <button class="btn-blue" onclick="toggleSleep()">${a.sleeping ? '☀️ Despertar' : '💤 Dormir'}</button>
+          </div>
+
+          <div class="subinfo">
+            <span>🍽️ Comidas hoy: <strong>${state.daily.mealsUsed}/${LIMITS.meals}</strong></span>
+            <span>⏳ ${mealCd}</span>
+          </div>
+          <div class="grid-2">
+            ${MEALS.map(m => `
+              <button onclick="doMeal('${m.id}')" ${a.sleeping || mealCd !== 'Listo' || state.coins < m.cost ? 'disabled' : ''}>
+                ${m.name}<br><span style="font-size:0.72rem;color:var(--gold);">${m.cost === 0 ? 'Gratis' : m.cost + ' 🪙'} · +${Math.round(m.expPct*100)}% EXP</span>
+              </button>
+            `).join('')}
+          </div>
+
+          <button style="width:100%;margin-top:10px;" class="${a.level >= LIMITS.maxLevel ? 'btn-gold' : ''}" onclick="sendToAposento()">
+            🏛️ Enviar a El Aposento ${a.level >= LIMITS.maxLevel ? '(¡Nivel Máximo!)' : ''}
+          </button>
+        </div>
+      `;
+    }
+
+    function renderGyms() {
+      const a = state.active;
+      const tpl = a ? LEADERS.find(l => l.id === a.leaderId) : null;
+      const bando = tpl ? tpl.bando : 'right';
+
+      return `
+        <div class="card">
+          <h2>8 Gimnasios Instantáneos</h2>
+          <div class="subinfo">
+            <span>Tickets hoy: <strong>${state.daily.gymTicketsLeft}/${LIMITS.gymTickets}</strong></span>
+            <span>Máx. ${LIMITS.gymRepeats} repeticiones/gimnasio</span>
+          </div>
+          ${!a ? '<p style="font-size:0.82rem;color:var(--muted);">Recluta un líder en Crianza para competir.</p>' : ''}
+          ${GYMS.map(g => {
+            const name = bando === 'right' ? g.right : g.left;
+            const used = state.daily.gymClearsToday[g.tier] || 0;
+            const prob = a ? gymWinChance(a.level, g.recLvl) : 0;
+            return `
+              <div class="gym-item">
+                <div>
+                  <div style="font-weight:800;font-size:0.88rem;">${g.tier}. ${name}</div>
+                  <div class="gym-meta">Nv. rec: ${g.recLvl} · +${g.exp} EXP · +${g.coins} 🪙 · Hoy: ${used}/${LIMITS.gymRepeats}</div>
+                </div>
+                <button class="btn-red" onclick="fightGym(${g.tier})" ${!a || state.daily.gymTicketsLeft <= 0 || used >= LIMITS.gymRepeats ? 'disabled' : ''}>
+                  ${a ? prob + '%' : 'Luchar'}
+                </button>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function renderAposento() {
+      return `
+        <div class="card">
+          <h2>El Aposento (${state.aposento.length})</h2>
+          <p style="font-size:0.8rem;color:var(--muted);margin:0 0 10px;">
+            Aquí se guardan sin límite todos los tiranos que hayas criado para formar tu equipo 3 vs 3.
+          </p>
+          ${state.aposento.length === 0
+            ? '<p style="text-align:center;color:var(--muted);padding:20px 0;">Todavía no has guardado ningún tirano.</p>'
+            : state.aposento.map(u => {
+                const tpl = LEADERS.find(l => l.id === u.leaderId);
+                const s = calcStats(u);
+                return `
+                  <div class="aposento-item">
+                    <img src="${spriteUrl(u.leaderId, u.level)}" alt="${tpl.name}" />
+                    <div style="flex:1;">
+                      <div style="font-weight:800;">${tpl.name} <span style="color:var(--gold);font-size:0.8rem;">Nv.${u.level}</span></div>
+                      <div style="font-size:0.74rem;color:var(--muted);">${u.personality.name} · ${tpl.bando === 'right' ? 'Derecha' : 'Izquierda'}</div>
+                      <div style="font-size:0.72rem;margin-top:3px;">PS ${s.hp} · ATQ ${s.atk} · DEF ${s.def} · ESP ${s.spAtk} · VEL ${s.spd}</div>
+                    </div>
+                  </div>
+                `;
+              }).join('')
+          }
+        </div>
+      `;
+    }
+
+    function renderArena() {
+      return `
+        <div class="card">
+          <h2>Arena 3 vs 3</h2>
+          <p style="font-size:0.84rem;color:var(--muted);">
+            Módulo listo para conectar en el <strong>Paso 2 (Repertorio de Movimientos)</strong> y <strong>Paso 3 (Motor de Combate 3 vs 3, pasivas y sinergias)</strong>.
+          </p>
+          <p style="font-size:0.8rem;color:var(--gold);">
+            Tiranos disponibles en El Aposento: ${state.aposento.length}
+          </p>
+        </div>
+      `;
+    }
+
+    function render() {
+      checkDailyReset();
+      updateSleepProgress();
+      document.getElementById('ui-coins').textContent = state.coins;
+      document.getElementById('ui-tickets').textContent = state.daily.gymTicketsLeft;
+
+      const view = document.getElementById('view');
+      if (currentTab === 'raise') view.innerHTML = renderRaise();
+      else if (currentTab === 'gyms') view.innerHTML = renderGyms();
+      else if (currentTab === 'aposento') view.innerHTML = renderAposento();
+      else view.innerHTML = renderArena();
+    }
+
+    setInterval(() => {
+      if (currentTab === 'raise' && state.active) render();
+    }, 1000);
+
+    render();
+  </script>
+</body>
+</html>
