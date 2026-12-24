@@ -2179,6 +2179,81 @@
         </div>
       `;
     }
+    // ==================== CHEAT TÁCTIL DE CREADOR (5 TOQUES) ====================
+    const ONE_HOUR_MS = 60 * 60 * 1000;
+    let tyrantsTapCount = 0;
+    let tyrantsTapTimer = null;
+
+    function getExpMultiplier() {
+      return state.expBoostUntil && Date.now() < state.expBoostUntil ? 2 : 1;
+    }
+
+    function hasCoolBoost() {
+      return Boolean(state.coolBoostUntil && Date.now() < state.coolBoostUntil);
+    }
+
+    function openCreatorCodeModal() {
+      const expActive = getExpMultiplier() > 1;
+      const coolActive = hasCoolBoost();
+      const html = `
+        <div class="modal-header">
+          <h3>🗝️ Código de Creador</h3>
+          <button style="padding:4px 10px;" onclick="closeModal()">✕</button>
+        </div>
+        <p style="font-size:0.78rem;color:var(--muted);margin:0 0 8px;">
+          Códigos: <strong>oro</strong> (+2000) · <strong>exp</strong> (×2 1h) · <strong>cool</strong> (CD 0 1h)
+        </p>
+        <div class="form-field">
+          <input id="creator-code-input" type="text" placeholder="oro / exp / cool" autocomplete="off" />
+        </div>
+        <button class="btn-gold" style="width:100%;" onclick="submitCreatorCode()">Aplicar</button>
+        <p style="font-size:0.72rem;color:var(--muted);margin:8px 0 0;">
+          EXP ×2: <strong>${expActive ? fmtCd(state.expBoostUntil) : 'No'}</strong> ·
+          Cool 0: <strong>${coolActive ? fmtCd(state.coolBoostUntil) : 'No'}</strong>
+        </p>
+      `;
+      document.getElementById('modal-content').innerHTML = html;
+      document.getElementById('modal').classList.add('open');
+      setTimeout(() => document.getElementById('creator-code-input')?.focus(), 50);
+    }
+
+    function submitCreatorCode() {
+      const code = (document.getElementById('creator-code-input')?.value || '').trim().toLowerCase();
+      if (!code) return;
+
+      if (code === 'oro') {
+        state.coins += 2000;
+        saveState();
+        toast('🪙 +2000 monedas');
+      } else if (code === 'exp') {
+        state.expBoostUntil = Date.now() + ONE_HOUR_MS;
+        saveState();
+        toast('✨ EXP ×2 activada durante 1 hora');
+      } else if (code === 'cool') {
+        state.coolBoostUntil = Date.now() + ONE_HOUR_MS;
+        if (state.active) {
+          state.active.trainCooldownUntil = 0;
+          state.active.mealCooldownUntil = 0;
+        }
+        saveState();
+        toast('⚡ Cooldowns a 0 durante 1 hora');
+      } else {
+        return toast('Código no válido.');
+      }
+
+      closeModal();
+      render();
+    }
+
+    document.querySelector('.brand')?.addEventListener('click', () => {
+      tyrantsTapCount++;
+      clearTimeout(tyrantsTapTimer);
+      tyrantsTapTimer = setTimeout(() => { tyrantsTapCount = 0; }, 1500);
+      if (tyrantsTapCount >= 5) {
+        tyrantsTapCount = 0;
+        openCreatorCodeModal();
+      }
+    });
 
     function render() {
       checkDailyReset();
