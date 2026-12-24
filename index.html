@@ -1506,7 +1506,11 @@
       render();
     }
 
-    function exitBattle() { battle = null; render(); }
+    function exitBattle() {
+  if (battle && battle.isPvp) leavePvpRoom(true);
+  battle = null;
+  render();
+}
 
     let toastTimer;
     function toast(msg) {
