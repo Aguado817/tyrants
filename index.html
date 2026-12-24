@@ -1562,7 +1562,8 @@
       const coolActive = typeof hasCoolBoost === 'function' && hasCoolBoost();
 const trainBlocked = a.sleeping || (!coolActive && (trainCd !== 'Listo' || state.daily.trainingsUsed >= LIMITS.trainings));
 const mealBlocked = a.sleeping || (!coolActive && (mealCd !== 'Listo' || state.daily.mealsUsed >= LIMITS.meals));
-        <div class="card">
+return `
+  <div class="card">
           <div class="stage">
             <span class="stage-badge ${tpl.bando === 'right' ? 'bando-right' : 'bando-left'}">${tpl.bando === 'right' ? 'Derecha' : 'Izquierda'} · ${stageTitle(stg)}</span>
             <span class="stage-lvl">Nv. ${a.level}/${LIMITS.maxLevel}</span>
