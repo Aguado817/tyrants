@@ -17,6 +17,7 @@
       --red: #d94336;
       --blue: #3b82f6;
       --green: #38b764;
+      --purple: #a855f7;
       --text: #f3ece1;
       --muted: #b8aa99;
     }
@@ -130,15 +131,15 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      min-height: 210px;
+      min-height: 205px;
       border-radius: 10px;
       background: radial-gradient(circle at 50% 75%, rgba(232, 184, 75, 0.16), rgba(0, 0, 0, 0.35) 70%);
       border: 1px solid rgba(255,255,255,0.08);
       padding: 12px;
     }
     .stage-sprite {
-      width: 148px;
-      height: 148px;
+      width: 146px;
+      height: 146px;
       object-fit: contain;
       image-rendering: pixelated;
       filter: drop-shadow(0 8px 6px rgba(0,0,0,0.65));
@@ -179,6 +180,17 @@
       font-size: 0.78rem;
       font-weight: 700;
     }
+
+    .passive-box {
+      margin-top: 8px;
+      background: rgba(0,0,0,0.42);
+      border-left: 3px solid var(--gold);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 0.75rem;
+      line-height: 1.3;
+    }
+    .passive-box strong { color: var(--gold); }
 
     .bars { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
     .bar-row { display: flex; align-items: center; gap: 8px; font-size: 0.78rem; }
@@ -262,10 +274,27 @@
       justify-content: space-between;
       margin-bottom: 6px;
     }
-    .hint {
-      font-size: 0.7rem;
-      color: var(--muted);
-      margin: 4px 0 6px;
+    .hint { font-size: 0.7rem; color: var(--muted); margin: 4px 0 6px; }
+
+    /* Movimientos y chips */
+    .equipped-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 6px;
+    }
+    .chip {
+      font-size: 0.68rem;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(232,184,75,0.14);
+      border: 1px solid rgba(232,184,75,0.45);
+      color: var(--text);
+    }
+    .chip.sig {
+      background: rgba(168,85,247,0.22);
+      border-color: var(--purple);
+      color: #e9d5ff;
     }
 
     .gym-item {
@@ -284,15 +313,78 @@
 
     .aposento-item {
       display: flex;
-      align-items: center;
-      gap: 10px;
-      background: rgba(0,0,0,0.42);
+      flex-direction: column;
+      gap: 8px;
+      background: rgba(0,0,0,0.45);
       border: 1px solid rgba(255,255,255,0.12);
       border-radius: 10px;
-      padding: 8px;
+      padding: 10px;
       margin-bottom: 8px;
     }
-    .aposento-item img { width: 58px; height: 58px; image-rendering: pixelated; object-fit: contain; }
+    .aposento-top { display: flex; align-items: center; gap: 10px; }
+    .aposento-top img { width: 58px; height: 58px; image-rendering: pixelated; object-fit: contain; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 120;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 440px;
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: #17151a;
+      border: 2px solid var(--gold);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .modal-header h3 {
+      margin: 0;
+      color: var(--gold);
+      font-size: 1rem;
+      text-transform: uppercase;
+    }
+    .move-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 6px;
+    }
+    .move-row.equipped {
+      border-color: var(--gold);
+      background: rgba(232,184,75,0.12);
+    }
+    .move-tag {
+      font-size: 0.65rem;
+      font-weight: 800;
+      padding: 2px 5px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      margin-right: 4px;
+    }
+    .tag-fis { background: rgba(239,68,68,0.25); color: #fca5a5; }
+    .tag-esp { background: rgba(59,130,246,0.25); color: #93c5fd; }
+    .tag-est { background: rgba(56,183,100,0.25); color: #86efac; }
+    .tag-sig { background: rgba(168,85,247,0.3); color: #e9d5ff; }
 
     .toast {
       position: fixed;
@@ -306,7 +398,7 @@
       border-radius: 10px;
       font-size: 0.84rem;
       font-weight: 700;
-      z-index: 100;
+      z-index: 150;
       max-width: 92vw;
       text-align: center;
       display: none;
@@ -347,6 +439,9 @@
 </head>
 <body>
   <div id="toast" class="toast"></div>
+  <div id="modal" class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+    <div id="modal-content" class="modal-box"></div>
+  </div>
 
   <div class="app">
     <header class="topbar">
@@ -376,24 +471,105 @@
     }
 
     const STAT_META = [
-      { key: 'hp',    short: 'PS',      name: 'Longevidad',    icon: '❤️' },
-      { key: 'atk',   short: 'Puño',    name: 'Puño de Hierro',icon: '👊' },
-      { key: 'def',   short: 'Búnker',  name: 'Búnker',        icon: '🛡️' },
-      { key: 'spAtk', short: 'Orat.',   name: 'Oratoria',      icon: '📢' },
-      { key: 'spd',   short: 'Golpe',   name: 'Golpe de Mano', icon: '⚡' }
+      { key: 'hp',    short: 'PS',     name: 'Longevidad',     icon: '❤️' },
+      { key: 'atk',   short: 'Puño',   name: 'Puño de Hierro', icon: '👊' },
+      { key: 'def',   short: 'Búnker', name: 'Búnker',         icon: '🛡️' },
+      { key: 'spAtk', short: 'Orat.',  name: 'Oratoria',       icon: '📢' },
+      { key: 'spd',   short: 'Golpe',  name: 'Golpe de Mano',  icon: '⚡' }
     ];
 
+    // ==================== CATÁLOGO DE MOVIMIENTOS ====================
+    const MOVES = {
+      // Generales / Bando
+      golpe_mesa:    { id: 'golpe_mesa',    name: 'Golpe en la Mesa',       cat: 'fis', pow: 45,  pp: 15, desc: 'Ataque físico básico directo.' },
+      arenga:        { id: 'arenga',        name: 'Arenga de Balcón',       cat: 'esp', pow: 45,  pp: 15, desc: 'Discurso encendido de daño especial.' },
+      desfile:       { id: 'desfile',       name: 'Desfile Militar',        cat: 'est', pow: 0,   pp: 8,  desc: 'Sube +1 Puño de Hierro y +1 Búnker.' },
+      propaganda:    { id: 'propaganda',    name: 'Aparato de Propaganda',  cat: 'est', pow: 0,   pp: 8,  desc: 'Sube +1 Oratoria y +1 Golpe de Mano.' },
+      censura:       { id: 'censura',       name: 'Censura Previa',         cat: 'est', pow: 0,   pp: 3,  desc: 'Reduce el daño recibido un 50% este turno (máx. 3 usos).' },
+      pantano:       { id: 'pantano',       name: 'Inauguración de Pantano',cat: 'est', pow: 0,   pp: 3,  desc: 'Recupera 35% de PS máximos (máx. 3 usos).' },
+      toque_queda:   { id: 'toque_queda',   name: 'Toque de Queda',         cat: 'est', pow: 0,   pp: 6,  desc: 'Aplica Dormido (1–2 turnos) o baja velocidad al rival.' },
+      carga_blind:   { id: 'carga_blind',   name: 'Carga Blindada',         cat: 'fis', pow: 85,  pp: 8,  desc: 'Embestida física contundente.' },
+      discurso_mar:  { id: 'discurso_mar',  name: 'Discurso Maratoniano',   cat: 'esp', pow: 75,  pp: 8,  desc: 'Daño especial con 30% de dormir al rival (1–2 turnos).' },
+      sabotaje:      { id: 'sabotaje',      name: 'Sabotaje Nocturno',      cat: 'fis', pow: 75,  pp: 10, desc: 'Golpe rápido que puede bajar el Búnker rival.' },
+      decreto_ley:   { id: 'decreto_ley',   name: 'Decreto Ley',            cat: 'esp', pow: 85,  pp: 8,  desc: 'Ataque especial firme que ignora parte de las defensas.' },
+      guerra_nerv:   { id: 'guerra_nerv',   name: 'Guerra de Nervios',      cat: 'est', pow: 0,   pp: 8,  desc: 'Aplica Desgaste (10% PS/turno) y confunde al rival.' },
+      ofensiva_tot:  { id: 'ofensiva_tot',  name: 'Ofensiva Total',         cat: 'fis', pow: 105, pp: 5,  desc: 'Golpe físico masivo; baja ligeramente tu Búnker.' },
+      proclama_sup:  { id: 'proclama_sup',  name: 'Proclama Suprema',       cat: 'esp', pow: 105, pp: 5,  desc: 'Descarga especial devastadora de alto impacto.' },
+
+      // Ataques Firma (Nv. 35)
+      sig_franco:    { id: 'sig_franco',    name: 'El Generalísimo Aguanta', cat: 'est', pow: 0,   pp: 2, sig: true, desc: 'Aguanta un golpe letal con 1 PS y contraataca (máx. 2 usos; repetir baja a 50%).' },
+      sig_hitler:    { id: 'sig_hitler',    name: 'Furia en el Atril',       cat: 'esp', pow: 135, pp: 5, sig: true, desc: 'Daño especial creciente según PS perdidos (tope ~135); 30% de autoinfligirse confusión.' },
+      sig_mussolini: { id: 'sig_mussolini', name: 'Cambio de Chaqueta',      cat: 'est', pow: 0,   pp: 3, sig: true, desc: 'Intercambia sus modificaciones de stats con el rival.' },
+      sig_pinochet:  { id: 'sig_pinochet',  name: 'Paseo en Helicóptero',    cat: 'fis', pow: 75,  pp: 6, sig: true, desc: 'Prioridad baja (-1). Obliga al rival a cambiar por otro miembro aleatorio.' },
+      sig_hirohito:  { id: 'sig_hirohito',  name: 'Viento Divino',           cat: 'esp', pow: 120, pp: 5, sig: true, desc: 'Potencia ~120 de alto riesgo; el usuario pierde un 30% de PS por retroceso.' },
+      sig_fidel:     { id: 'sig_fidel',     name: 'Bunkerazo Caribeño',      cat: 'est', pow: 0,   pp: 3, sig: true, desc: 'Recupera 35–40% PS, cura estados y evita críticos 2 turnos (máx. 3 usos).' },
+      sig_che:       { id: 'sig_che',       name: 'Emboscada en la Sierra',  cat: 'fis', pow: 85,  pp: 6, sig: true, desc: 'Golpe físico con probabilidad muy alta de crítico (1,5×).' },
+      sig_stalin:    { id: 'sig_stalin',    name: 'Purga',                   cat: 'fis', pow: 65,  pp: 6, sig: true, desc: 'Base 65 + 20 por cada mejora eliminada del rival (tope 145). Limpia escudos.' },
+      sig_mao:       { id: 'sig_mao',       name: 'Gran Salto Adelante',     cat: 'esp', pow: 24,  pp: 6, sig: true, desc: 'Ataque en enjambre: golpea de 2 a 5 veces (22–25 pot. por golpe).' },
+      sig_lenin:     { id: 'sig_lenin',     name: 'Tesis de Abril',          cat: 'esp', pow: 60,  pp: 6, sig: true, desc: 'Roba una mejora de stat activa del rival y le aplica Desgaste.' }
+    };
+
     const LEADERS = [
-      { id: 'franco',    name: 'Franco',    bando: 'right', role: 'Tanque Defensivo',  base: { hp: 115, atk: 75, def: 110, spAtk: 70, spd: 55 } },
-      { id: 'hitler',    name: 'Hitler',    bando: 'right', role: 'Cañón de Cristal',  base: { hp: 80,  atk: 90, def: 65,  spAtk: 120, spd: 95 } },
-      { id: 'mussolini', name: 'Mussolini', bando: 'right', role: 'Luchador Brusco',   base: { hp: 95,  atk: 105, def: 85, spAtk: 75, spd: 80 } },
-      { id: 'pinochet',  name: 'Pinochet',  bando: 'right', role: 'Control Táctico',   base: { hp: 90,  atk: 95, def: 95,  spAtk: 85, spd: 85 } },
-      { id: 'hirohito',  name: 'Hirohito',  bando: 'right', role: 'Estratega Veloz',   base: { hp: 85,  atk: 75, def: 80,  spAtk: 105, spd: 105 } },
-      { id: 'fidel',     name: 'Fidel',     bando: 'left',  role: 'Resistencia Pura',  base: { hp: 120, atk: 85, def: 95,  spAtk: 85, spd: 65 } },
-      { id: 'che',       name: 'Che',       bando: 'left',  role: 'Asesino Veloz',     base: { hp: 80,  atk: 110, def: 65, spAtk: 80, spd: 115 } },
-      { id: 'stalin',    name: 'Stalin',    bando: 'left',  role: 'Coloso de Acero',   base: { hp: 110, atk: 105, def: 100, spAtk: 75, spd: 60 } },
-      { id: 'mao',       name: 'Mao',       bando: 'left',  role: 'Orador Especial',   base: { hp: 95,  atk: 70, def: 85,  spAtk: 115, spd: 80 } },
-      { id: 'lenin',     name: 'Lenin',     bando: 'left',  role: 'Táctico Supremo',   base: { hp: 85,  atk: 75, def: 80,  spAtk: 110, spd: 100 } }
+      {
+        id: 'franco', name: 'Franco', bando: 'right', role: 'Tanque Defensivo',
+        base: { hp: 115, atk: 75, def: 110, spAtk: 70, spd: 55 },
+        passive: { name: 'Inmovilismo', desc: 'Reduce un 25% el daño de críticos y no puede ser obligado a cambiar de puesto.' },
+        learnset: [[1,'golpe_mesa'],[6,'desfile'],[14,'pantano'],[21,'censura'],[28,'carga_blind'],[35,'sig_franco'],[42,'decreto_ley']]
+      },
+      {
+        id: 'hitler', name: 'Hitler', bando: 'right', role: 'Cañón de Cristal',
+        base: { hp: 80, atk: 90, def: 65, spAtk: 120, spd: 95 },
+        passive: { name: 'Furia del Búnker', desc: 'Con menos del 35% de PS, su Oratoria y Puño de Hierro suben +25%.' },
+        learnset: [[1,'arenga'],[6,'propaganda'],[14,'guerra_nerv'],[21,'decreto_ley'],[28,'carga_blind'],[35,'sig_hitler'],[42,'proclama_sup']]
+      },
+      {
+        id: 'mussolini', name: 'Mussolini', bando: 'right', role: 'Luchador Brusco',
+        base: { hp: 95, atk: 105, def: 85, spAtk: 75, spd: 80 },
+        passive: { name: 'Oportunista', desc: 'Al entrar al campo, copia la mayor subida de stat activa del rival.' },
+        learnset: [[1,'golpe_mesa'],[6,'desfile'],[14,'sabotaje'],[21,'carga_blind'],[28,'censura'],[35,'sig_mussolini'],[42,'ofensiva_tot']]
+      },
+      {
+        id: 'pinochet', name: 'Pinochet', bando: 'right', role: 'Control Táctico',
+        base: { hp: 90, atk: 95, def: 95, spAtk: 85, spd: 85 },
+        passive: { name: 'Mano Dura', desc: 'Sus ataques físicos tienen +15% de probabilidad de bajar el Búnker rival.' },
+        learnset: [[1,'golpe_mesa'],[6,'toque_queda'],[14,'sabotaje'],[21,'censura'],[28,'carga_blind'],[35,'sig_pinochet'],[42,'ofensiva_tot']]
+      },
+      {
+        id: 'hirohito', name: 'Hirohito', bando: 'right', role: 'Estratega Veloz',
+        base: { hp: 85, atk: 75, def: 80, spAtk: 105, spd: 105 },
+        passive: { name: 'Mandato Divino', desc: 'La primera vez que entra en combate, recibe 30% menos daño en el primer golpe.' },
+        learnset: [[1,'arenga'],[6,'propaganda'],[14,'decreto_ley'],[21,'censura'],[28,'guerra_nerv'],[35,'sig_hirohito'],[42,'proclama_sup']]
+      },
+      {
+        id: 'fidel', name: 'Fidel', bando: 'left', role: 'Resistencia Pura',
+        base: { hp: 120, atk: 85, def: 95, spAtk: 85, spd: 65 },
+        passive: { name: 'Incombustible', desc: 'Anula automáticamente el primer estado alterado que intenten aplicarle.' },
+        learnset: [[1,'arenga'],[6,'desfile'],[14,'discurso_mar'],[21,'censura'],[28,'decreto_ley'],[35,'sig_fidel'],[42,'proclama_sup']]
+      },
+      {
+        id: 'che', name: 'Che', bando: 'left', role: 'Asesino Veloz',
+        base: { hp: 80, atk: 110, def: 65, spAtk: 80, spd: 115 },
+        passive: { name: 'Espíritu Guerrillero', desc: '+15% de probabilidad base de golpe crítico en todos sus ataques (1,5×).' },
+        learnset: [[1,'golpe_mesa'],[6,'propaganda'],[14,'sabotaje'],[21,'carga_blind'],[28,'guerra_nerv'],[35,'sig_che'],[42,'ofensiva_tot']]
+      },
+      {
+        id: 'stalin', name: 'Stalin', bando: 'left', role: 'Coloso de Acero',
+        base: { hp: 110, atk: 105, def: 100, spAtk: 75, spd: 60 },
+        passive: { name: 'Acero de Invierno', desc: 'Al recibir un golpe físico, baja 1 nivel el Golpe de Mano del atacante (1/turno).' },
+        learnset: [[1,'golpe_mesa'],[6,'desfile'],[14,'toque_queda'],[21,'carga_blind'],[28,'censura'],[35,'sig_stalin'],[42,'ofensiva_tot']]
+      },
+      {
+        id: 'mao', name: 'Mao', bando: 'left', role: 'Orador Especial',
+        base: { hp: 95, atk: 70, def: 85, spAtk: 115, spd: 80 },
+        passive: { name: 'Marea Roja', desc: 'Al derrotar a un rival, recupera un 20% de sus PS máximos al instante.' },
+        learnset: [[1,'arenga'],[6,'propaganda'],[14,'discurso_mar'],[21,'guerra_nerv'],[28,'decreto_ley'],[35,'sig_mao'],[42,'proclama_sup']]
+      },
+      {
+        id: 'lenin', name: 'Lenin', bando: 'left', role: 'Táctico Supremo',
+        base: { hp: 85, atk: 75, def: 80, spAtk: 110, spd: 100 },
+        passive: { name: 'Vanguardia', desc: 'Al salir al combate por primera vez, sube +1 Oratoria o +1 Golpe de Mano según el rival.' },
+        learnset: [[1,'arenga'],[6,'propaganda'],[14,'guerra_nerv'],[21,'decreto_ley'],[28,'toque_queda'],[35,'sig_lenin'],[42,'proclama_sup']]
+      }
     ];
 
     const PERSONALITIES = [
@@ -444,11 +620,31 @@
 
     function zeroStats() { return { hp: 0, atk: 0, def: 0, spAtk: 0, spd: 0 }; }
 
+    function syncMovesForUnit(u, silent = true) {
+      if (!u) return [];
+      const tpl = LEADERS.find(l => l.id === u.leaderId);
+      if (!u.learnedMoves) u.learnedMoves = [];
+      if (!u.equippedMoves) u.equippedMoves = [];
+      const newlyLearned = [];
+      for (const [reqLvl, moveId] of tpl.learnset) {
+        if (u.level >= reqLvl && !u.learnedMoves.includes(moveId)) {
+          u.learnedMoves.push(moveId);
+          if (u.equippedMoves.length < 4) u.equippedMoves.push(moveId);
+          newlyLearned.push(MOVES[moveId]);
+        }
+      }
+      if (!silent && newlyLearned.length > 0) {
+        showNewMovesModal(tpl.name, newlyLearned);
+      }
+      return newlyLearned;
+    }
+
     function ensureUnitFields(u) {
       if (!u) return u;
       if (!u.bonusStats) u.bonusStats = zeroStats();
       if (!u.trainProgress) u.trainProgress = zeroStats();
       if (!u.maxGymUnlocked) u.maxGymUnlocked = 1;
+      syncMovesForUnit(u, true);
       return u;
     }
 
@@ -566,6 +762,9 @@
       } else if (leveled > 0) {
         toast(`⬆️ ¡Subió a Nivel ${unit.level}!`);
       }
+      if (leveled > 0) {
+        syncMovesForUnit(unit, false);
+      }
     }
 
     function recruitRandom(bando) {
@@ -590,12 +789,12 @@
         learnedMoves: [],
         equippedMoves: []
       };
+      syncMovesForUnit(state.active, true);
       saveState();
       toast(`🎲 ¡Te ha tocado ${chosen.name} (${p.name})!`);
       render();
     }
 
-    // focusStat = null (General 110% EXP) o 'hp'|'atk'|'def'|'spAtk'|'spd' (Enfocado 100% EXP + progreso de stat)
     function doTrain(focusStat = null) {
       const a = ensureUnitFields(state.active);
       if (!a) return;
@@ -734,6 +933,109 @@
       render();
     }
 
+    // ==================== MODALES DE MOVIMIENTOS ====================
+    function findUnitByUid(uid) {
+      if (state.active && state.active.uid === uid) return state.active;
+      return state.aposento.find(u => u.uid === uid) || null;
+    }
+
+    function catLabel(cat) {
+      return cat === 'fis' ? 'Físico' : (cat === 'esp' ? 'Especial' : 'Estado');
+    }
+
+    function openMoveSelector(uid) {
+      const u = ensureUnitFields(findUnitByUid(uid));
+      if (!u) return;
+      const tpl = LEADERS.find(l => l.id === u.leaderId);
+
+      const html = `
+        <div class="modal-header">
+          <h3>📜 Movimientos de ${tpl.name} (${u.equippedMoves.length}/4)</h3>
+          <button style="padding:4px 10px;" onclick="closeModal()">✕</button>
+        </div>
+        <p style="font-size:0.76rem;color:var(--muted);margin:0 0 10px;">
+          Repertorio persistente: elige libremente qué <strong>4 movimientos</strong> llevar equipados al combate.
+        </p>
+        ${u.learnedMoves.map(mid => {
+          const m = MOVES[mid];
+          const eq = u.equippedMoves.includes(mid);
+          return `
+            <div class="move-row ${eq ? 'equipped' : ''}">
+              <div style="flex:1;">
+                <div>
+                  ${m.sig ? '<span class="move-tag tag-sig">FIRMA</span>' : ''}
+                  <span class="move-tag tag-${m.cat}">${catLabel(m.cat)}</span>
+                  <strong style="font-size:0.86rem;">${m.name}</strong>
+                </div>
+                <div style="font-size:0.72rem;color:var(--muted);margin-top:2px;">
+                  ${m.pow > 0 ? `Pot: ${m.pow} · ` : ''}PP: ${m.pp} — ${m.desc}
+                </div>
+              </div>
+              <button class="${eq ? 'btn-gold' : ''}" style="padding:6px 9px;font-size:0.75rem;" onclick="toggleEquipMove('${uid}','${mid}')">
+                ${eq ? '✓ Equipado' : 'Equipar'}
+              </button>
+            </div>
+          `;
+        }).join('')}
+        <button class="btn-gold" style="width:100%;margin-top:8px;" onclick="closeModal()">Guardar y Cerrar</button>
+      `;
+      document.getElementById('modal-content').innerHTML = html;
+      document.getElementById('modal').classList.add('open');
+    }
+
+    function toggleEquipMove(uid, moveId) {
+      const u = findUnitByUid(uid);
+      if (!u) return;
+      const idx = u.equippedMoves.indexOf(moveId);
+      if (idx >= 0) {
+        if (u.equippedMoves.length <= 1) return toast('Debe llevar al menos 1 movimiento equipado.');
+        u.equippedMoves.splice(idx, 1);
+      } else {
+        if (u.equippedMoves.length >= 4) return toast('Máximo 4 movimientos equipados. Desequipa uno primero.');
+        u.equippedMoves.push(moveId);
+      }
+      saveState();
+      openMoveSelector(uid);
+      render();
+    }
+
+    function showNewMovesModal(leaderName, movesList) {
+      const html = `
+        <div class="modal-header">
+          <h3>✨ ¡Nuevo movimiento aprendido!</h3>
+          <button style="padding:4px 10px;" onclick="closeModal()">✕</button>
+        </div>
+        <p style="font-size:0.82rem;color:var(--muted);margin:0 0 10px;">
+          <strong>${leaderName}</strong> ha desbloqueado y añadido de forma permanente a su repertorio:
+        </p>
+        ${movesList.map(m => `
+          <div class="move-row equipped">
+            <div>
+              <div>
+                ${m.sig ? '<span class="move-tag tag-sig">ATAQUE FIRMA</span>' : ''}
+                <span class="move-tag tag-${m.cat}">${catLabel(m.cat)}</span>
+                <strong>${m.name}</strong>
+              </div>
+              <div style="font-size:0.74rem;color:var(--muted);margin-top:3px;">
+                ${m.pow > 0 ? `Pot: ${m.pow} · ` : ''}PP: ${m.pp} — ${m.desc}
+              </div>
+            </div>
+          </div>
+        `).join('')}
+        <div class="grid-2" style="margin-top:10px;">
+          <button class="btn-gold" onclick="openMoveSelector('${state.active.uid}')">📜 Gestionar 4 equipados</button>
+          <button onclick="closeModal()">Entendido</button>
+        </div>
+      `;
+      document.getElementById('modal-content').innerHTML = html;
+      document.getElementById('modal').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('modal').classList.remove('open');
+    }
+
+    // ==================== UI ====================
     let toastTimer;
     function toast(msg) {
       const el = document.getElementById('toast');
@@ -810,6 +1112,10 @@
             <button class="btn-dev" onclick="devSkipAll()">⚡ Saltar esperas / Día</button>
           </div>
 
+          <div class="passive-box">
+            <strong>Pasiva — ${tpl.passive.name}:</strong> ${tpl.passive.desc}
+          </div>
+
           <div class="bars">
             <div class="bar-row">
               <span class="bar-label">EXP</span>
@@ -839,6 +1145,16 @@
                   <span class="stat-bonus">${pts > 0 ? '+' + pts : '&nbsp;'}</span>
                 </div>
               `;
+            }).join('')}
+          </div>
+
+          <button style="width:100%;margin-top:8px;" onclick="openMoveSelector('${a.uid}')">
+            📜 Movimientos (${a.equippedMoves.length}/4 equipados · ${a.learnedMoves.length} aprendidos)
+          </button>
+          <div class="equipped-chips">
+            ${a.equippedMoves.map(mid => {
+              const m = MOVES[mid];
+              return `<span class="chip ${m.sig ? 'sig' : ''}">${m.name}</span>`;
             }).join('')}
           </div>
         </div>
@@ -927,21 +1243,33 @@
         <div class="card">
           <h2>El Aposento (${state.aposento.length})</h2>
           <p style="font-size:0.8rem;color:var(--muted);margin:0 0 10px;">
-            Aquí se guardan sin límite todos los tiranos jubilados al Nivel 50 para formar tu equipo 3 vs 3.
+            Aquí se guardan sin límite todos los tiranos jubilados al Nivel 50. Puedes ajustar sus 4 movimientos equipados en cualquier momento.
           </p>
           ${state.aposento.length === 0
             ? '<p style="text-align:center;color:var(--muted);padding:20px 0;">Todavía no has jubilado ningún tirano.</p>'
             : state.aposento.map(u => {
+                ensureUnitFields(u);
                 const tpl = LEADERS.find(l => l.id === u.leaderId);
                 const s = calcStats(u);
                 return `
                   <div class="aposento-item">
-                    <img src="${spriteUrl(u.leaderId, u.level)}" alt="${tpl.name}" />
-                    <div style="flex:1;">
-                      <div style="font-weight:800;">${tpl.name} <span style="color:var(--gold);font-size:0.8rem;">Nv.${u.level}</span></div>
-                      <div style="font-size:0.74rem;color:var(--muted);">${u.personality.name} · ${tpl.bando === 'right' ? 'Derecha' : 'Izquierda'}</div>
-                      <div style="font-size:0.72rem;margin-top:3px;">PS ${s.hp} · Puño ${s.atk} · Búnker ${s.def} · Orat. ${s.spAtk} · Golpe ${s.spd}</div>
+                    <div class="aposento-top">
+                      <img src="${spriteUrl(u.leaderId, u.level)}" alt="${tpl.name}" />
+                      <div style="flex:1;">
+                        <div style="font-weight:800;">${tpl.name} <span style="color:var(--gold);font-size:0.8rem;">Nv.${u.level}</span></div>
+                        <div style="font-size:0.74rem;color:var(--muted);">${u.personality.name} · ${tpl.bando === 'right' ? 'Derecha' : 'Izquierda'} · ${tpl.passive.name}</div>
+                        <div style="font-size:0.72rem;margin-top:3px;">PS ${s.hp} · Puño ${s.atk} · Búnker ${s.def} · Orat. ${s.spAtk} · Golpe ${s.spd}</div>
+                      </div>
                     </div>
+                    <div class="equipped-chips">
+                      ${u.equippedMoves.map(mid => {
+                        const m = MOVES[mid];
+                        return `<span class="chip ${m.sig ? 'sig' : ''}">${m.name}</span>`;
+                      }).join('')}
+                    </div>
+                    <button style="width:100%;padding:6px;font-size:0.78rem;" onclick="openMoveSelector('${u.uid}')">
+                      📜 Cambiar 4 movimientos equipados
+                    </button>
                   </div>
                 `;
               }).join('')
@@ -955,7 +1283,7 @@
         <div class="card">
           <h2>Arena 3 vs 3</h2>
           <p style="font-size:0.84rem;color:var(--muted);">
-            Módulo listo para conectar en el <strong>Paso 2 (Repertorio de Movimientos)</strong> y <strong>Paso 3 (Motor de Combate 3 vs 3, pasivas y sinergias)</strong>.
+            Módulo listo para conectar en el <strong>Paso 3: Motor de Combate 3 vs 3</strong> (sinergias de equipo, pasivas, ataques firma, cambios tácticos y registro de última acción).
           </p>
           <p style="font-size:0.8rem;color:var(--gold);">
             Tiranos disponibles en El Aposento: ${state.aposento.length}
