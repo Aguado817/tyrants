@@ -2162,13 +2162,13 @@
                 <div class="grid-2" style="margin-top:8px;">
                   ${p.moves.map((ms, i) => {
                     const m = MOVES[ms.id];
-                    return `<button class="move-btn" onclick="playerTurn('move', ${i})" ${ms.pp <= 0 ? 'disabled' : ''}><div class="move-btn-top"><span>${m.sig ? '⭐ ' : ''}${m.name}</span><span style="color:var(--gold);">${ms.pp}/${ms.maxPp}</span></div><span class="move-btn-sub">${catLabel(m.cat)}${m.pow > 0 ? ' · Pot ' + m.pow : ''}</span></button>`;
+                    return `<button class="move-btn" onclick="onArenaMoveClick(${i})" ${ms.pp <= 0 ? 'disabled' : ''}><div class="move-btn-top"><span>${m.sig ? '⭐ ' : ''}${m.name}</span><span style="color:var(--gold);">${ms.pp}/${ms.maxPp}</span></div><span class="move-btn-sub">${catLabel(m.cat)}${m.pow > 0 ? ' · Pot ' + m.pow : ''}</span></button>`;
                   }).join('')}
                 </div>
               ` : ''}
               <div class="hint" style="margin-top:8px;">${battle.mustSwitch ? 'Elige a tu siguiente tirano:' : 'Cambio táctico (gasta el turno):'}</div>
               <div class="bench-grid">
-                ${battle.pTeam.map((u, i) => `<button class="bench-btn ${i === battle.pIdx ? 'active-unit' : ''}" onclick="playerTurn('switch', ${i})" ${u.hp <= 0 || i === battle.pIdx ? 'disabled' : ''}><strong>${u.name}</strong><span style="font-size:0.66rem;color:${u.hp > 0 ? 'var(--gold)' : 'var(--red)'};">${u.hp > 0 ? `${u.hp}/${u.maxHp} PS` : 'KO'}</span></button>`).join('')}
+                ${battle.pTeam.map((u, i) => `<button class="bench-btn ${i === battle.pIdx ? 'active-unit' : ''}" onclick="onArenaSwitchClick(${i})" ${u.hp <= 0 || i === battle.pIdx ? 'disabled' : ''}><strong>${u.name}</strong><span style="font-size:0.66rem;color:${u.hp > 0 ? 'var(--gold)' : 'var(--red)'};">${u.hp > 0 ? `${u.hp}/${u.maxHp} PS` : 'KO'}</span></button>`).join('')}
               </div>
               <button style="width:100%;margin-top:8px;font-size:0.74rem;padding:6px;" onclick="exitBattle()">🏳️ Retirarse del combate</button>
             `
