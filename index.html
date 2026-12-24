@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#1a1412" />
   <title>Tyrants</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="icon" type="image/png" href="sprites/icon-192.png" />
-  <link rel="apple-touch-icon" href="sprites/icon-192.png" />
+  <link rel="icon" type="image/jpeg" href="sprites/icon-192.jpeg" />
+  <link rel="apple-touch-icon" href="sprites/icon-192.jpeg" />
   <style>
     :root {
       --bg-overlay: rgba(12, 10, 12, 0.72);
@@ -104,6 +104,26 @@
       letter-spacing: 0.8px;
     }
 
+    .faction-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .faction-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 18px 10px;
+      border-radius: 12px;
+      text-align: center;
+    }
+    .faction-btn .f-icon { font-size: 2rem; }
+    .faction-btn .f-title { font-size: 1rem; font-weight: 900; letter-spacing: 0.5px; text-transform: uppercase; }
+    .faction-btn .f-sub { font-size: 0.72rem; opacity: 0.85; font-weight: 500; }
+
     .stage {
       position: relative;
       display: flex;
@@ -189,13 +209,27 @@
       border: 1px solid rgba(255,255,255,0.08);
       border-radius: 6px;
       padding: 5px 2px;
-      font-size: 0.72rem;
+      font-size: 0.68rem;
+      color: var(--muted);
     }
-    .stat-box strong { display: block; font-size: 0.9rem; color: var(--text); }
+    .stat-box strong { display: block; font-size: 0.92rem; color: var(--text); margin-top: 2px; }
+    .stat-bonus { display: block; font-size: 0.64rem; color: var(--gold); }
     .stat-up { color: #4ade80 !important; }
     .stat-down { color: #f87171 !important; }
 
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .focus-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-bottom: 10px; }
+    .focus-btn {
+      padding: 7px 2px;
+      font-size: 0.7rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      line-height: 1.15;
+    }
+    .focus-prog { font-size: 0.64rem; color: var(--gold); }
+
     button {
       font-family: inherit;
       cursor: pointer;
@@ -228,32 +262,11 @@
       justify-content: space-between;
       margin-bottom: 6px;
     }
-
-    .roster-pick {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
+    .hint {
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin: 4px 0 6px;
     }
-    .pick-card {
-      background: rgba(0,0,0,0.45);
-      border: 2px solid var(--panel-border);
-      border-radius: 10px;
-      padding: 8px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      cursor: pointer;
-      text-align: left;
-    }
-    .pick-card:hover { border-color: var(--gold); }
-    .pick-card img {
-      width: 52px;
-      height: 52px;
-      object-fit: contain;
-      image-rendering: pixelated;
-    }
-    .pick-name { font-weight: 800; font-size: 0.88rem; }
-    .pick-role { font-size: 0.7rem; color: var(--muted); }
 
     .gym-item {
       display: flex;
@@ -266,6 +279,7 @@
       padding: 8px 10px;
       margin-bottom: 6px;
     }
+    .gym-item.locked { opacity: 0.55; }
     .gym-meta { font-size: 0.74rem; color: var(--muted); }
 
     .aposento-item {
@@ -337,7 +351,7 @@
   <div class="app">
     <header class="topbar">
       <div class="brand">
-        <img src="sprites/icon-192.png" alt="Tyrants" onerror="this.style.display='none'" />
+        <img src="sprites/icon-192.jpeg" alt="Tyrants" onerror="this.style.display='none'" />
         <span>TYRANTS</span>
       </div>
       <div class="resources">
@@ -360,6 +374,14 @@
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
+
+    const STAT_META = [
+      { key: 'hp',    short: 'PS',      name: 'Longevidad',    icon: '❤️' },
+      { key: 'atk',   short: 'Puño',    name: 'Puño de Hierro',icon: '👊' },
+      { key: 'def',   short: 'Búnker',  name: 'Búnker',        icon: '🛡️' },
+      { key: 'spAtk', short: 'Orat.',   name: 'Oratoria',      icon: '📢' },
+      { key: 'spd',   short: 'Golpe',   name: 'Golpe de Mano', icon: '⚡' }
+    ];
 
     const LEADERS = [
       { id: 'franco',    name: 'Franco',    bando: 'right', role: 'Tanque Defensivo',  base: { hp: 115, atk: 75, def: 110, spAtk: 70, spd: 55 } },
@@ -390,10 +412,10 @@
     ];
 
     const MEALS = [
-      { id: 'ration',  name: 'Ración Básica',     cost: 0,   expPct: 0.25, hunger: 30, energy: 0  },
-      { id: 'coffee',  name: 'Café / Mate',       cost: 40,  expPct: 0.30, hunger: 10, energy: 30 },
-      { id: 'typical', name: 'Comida Típica',     cost: 120, expPct: 0.40, hunger: 45, energy: 10 },
-      { id: 'banquet', name: 'Banquete de Estado',cost: 300, expPct: 0.50, hunger: 60, energy: 20 }
+      { id: 'ration',  name: 'Ración Básica',      cost: 0,   expPct: 0.25, hunger: 30, energy: 0  },
+      { id: 'coffee',  name: 'Café / Mate',        cost: 40,  expPct: 0.30, hunger: 10, energy: 30 },
+      { id: 'typical', name: 'Comida Típica',      cost: 120, expPct: 0.40, hunger: 45, energy: 10 },
+      { id: 'banquet', name: 'Banquete de Estado', cost: 300, expPct: 0.50, hunger: 60, energy: 20 }
     ];
 
     const GYMS = [
@@ -420,6 +442,16 @@
     const SAVE_KEY = 'tyrants_save_v1';
     let currentTab = 'raise';
 
+    function zeroStats() { return { hp: 0, atk: 0, def: 0, spAtk: 0, spd: 0 }; }
+
+    function ensureUnitFields(u) {
+      if (!u) return u;
+      if (!u.bonusStats) u.bonusStats = zeroStats();
+      if (!u.trainProgress) u.trainProgress = zeroStats();
+      if (!u.maxGymUnlocked) u.maxGymUnlocked = 1;
+      return u;
+    }
+
     function todayStr() {
       const d = new Date();
       return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -441,7 +473,10 @@
       try {
         const raw = localStorage.getItem(SAVE_KEY);
         if (!raw) return defaultState();
-        return { ...defaultState(), ...JSON.parse(raw) };
+        const st = { ...defaultState(), ...JSON.parse(raw) };
+        st.active = ensureUnitFields(st.active);
+        st.aposento = (st.aposento || []).map(ensureUnitFields);
+        return st;
       } catch {
         return defaultState();
       }
@@ -479,6 +514,7 @@
     }
 
     function calcStats(unit) {
+      ensureUnitFields(unit);
       const tpl = LEADERS.find(l => l.id === unit.leaderId);
       const mult = 0.5 + (unit.level / 50) * 1.5;
       const p = unit.personality;
@@ -489,7 +525,8 @@
           if (p.up === k) val *= 1.10;
           if (p.down === k) val *= 0.90;
         }
-        out[k] = Math.round(val);
+        const extra = (unit.bonusStats[k] || 0) * (k === 'hp' ? 3 : 1);
+        out[k] = Math.round(val) + extra;
       }
       return out;
     }
@@ -531,11 +568,13 @@
       }
     }
 
-    function startLeader(leaderId) {
+    function recruitRandom(bando) {
+      const pool = LEADERS.filter(l => l.bando === bando);
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
       const p = PERSONALITIES[Math.floor(Math.random() * PERSONALITIES.length)];
       state.active = {
         uid: 'u_' + Date.now(),
-        leaderId,
+        leaderId: chosen.id,
         level: 1,
         exp: 0,
         hunger: 80,
@@ -545,16 +584,20 @@
         trainCooldownUntil: 0,
         mealCooldownUntil: 0,
         personality: p,
+        bonusStats: zeroStats(),
+        trainProgress: zeroStats(),
+        maxGymUnlocked: 1,
         learnedMoves: [],
         equippedMoves: []
       };
       saveState();
-      toast(`¡Has reclutado a ${LEADERS.find(l=>l.id===leaderId).name} (${p.name})!`);
+      toast(`🎲 ¡Te ha tocado ${chosen.name} (${p.name})!`);
       render();
     }
 
-    function doTrain() {
-      const a = state.active;
+    // focusStat = null (General 110% EXP) o 'hp'|'atk'|'def'|'spAtk'|'spd' (Enfocado 100% EXP + progreso de stat)
+    function doTrain(focusStat = null) {
+      const a = ensureUnitFields(state.active);
       if (!a) return;
       if (a.sleeping) return toast('Despierta primero a tu líder.');
       if (state.daily.trainingsUsed >= LIMITS.trainings) return toast('Límite de 5 entrenamientos diarios alcanzado.');
@@ -567,12 +610,27 @@
       state.daily.trainingsUsed++;
       a.trainCooldownUntil = Date.now() + LIMITS.cooldownMs;
 
-      const gain = Math.round(expForLevel(a.level) * 1.10);
+      const mult = focusStat ? 1.00 : 1.10;
+      const gain = Math.round(expForLevel(a.level) * mult);
       const coinsGain = 20 + 2 * a.level;
       state.coins += coinsGain;
+
+      let statMsg = '';
+      if (focusStat) {
+        const meta = STAT_META.find(s => s.key === focusStat);
+        a.trainProgress[focusStat] = (a.trainProgress[focusStat] || 0) + 1;
+        if (a.trainProgress[focusStat] >= 2) {
+          a.trainProgress[focusStat] = 0;
+          a.bonusStats[focusStat] = (a.bonusStats[focusStat] || 0) + 1;
+          statMsg = ` · ¡+${focusStat === 'hp' ? 3 : 1} ${meta.name}!`;
+        } else {
+          statMsg = ` · ${meta.name} (1/2)`;
+        }
+      }
+
       addExp(a, gain);
       saveState();
-      toast(`💪 Entrenamiento: +${gain} EXP y +${coinsGain} monedas.`);
+      toast(`💪 ${focusStat ? 'Enfocado' : 'General'}: +${gain} EXP, +${coinsGain}🪙${statMsg}`);
       render();
     }
 
@@ -614,12 +672,12 @@
       const a = state.active;
       if (!a) return;
       if (a.level < LIMITS.maxLevel) {
-        if (!confirm(`Tu líder está al Nv. ${a.level}. ¿Seguro que quieres guardarlo ya en El Aposento y empezar uno nuevo?`)) return;
+        return toast(`🔒 Solo puedes jubilarlo en El Aposento al llegar al Nivel ${LIMITS.maxLevel}.`);
       }
       state.aposento.push(a);
       state.active = null;
       saveState();
-      toast('🏛️ Guardado en El Aposento. ¡Ya puedes criar otro tirano!');
+      toast('🏛️ ¡Líder jubilado en El Aposento! Ya puedes elegir nuevo bando.');
       render();
     }
 
@@ -630,9 +688,10 @@
     }
 
     function fightGym(tier) {
-      const a = state.active;
+      const a = ensureUnitFields(state.active);
       if (!a) return toast('Necesitas un líder activo para desafiar gimnasios.');
       if (a.sleeping) return toast('Despierta primero a tu líder.');
+      if (tier > a.maxGymUnlocked) return toast('Vence primero el gimnasio anterior para desbloquear este.');
       if (state.daily.gymTicketsLeft <= 0) return toast('Sin tickets de gimnasio hoy (3/día).');
       const usedToday = state.daily.gymClearsToday[tier] || 0;
       if (usedToday >= LIMITS.gymRepeats) return toast('Máximo 2 repeticiones hoy en este gimnasio.');
@@ -645,8 +704,13 @@
 
       if (Math.random() < chance) {
         state.coins += gym.coins;
+        let unlockMsg = '';
+        if (tier === a.maxGymUnlocked && tier < GYMS.length) {
+          a.maxGymUnlocked = tier + 1;
+          unlockMsg = ` 🔓 ¡Gimnasio ${tier + 1} desbloqueado!`;
+        }
         addExp(a, gym.exp);
-        toast(`🏆 ¡Victoria en Gimnasio ${tier}! +${gym.exp} EXP y +${gym.coins} monedas.`);
+        toast(`🏆 ¡Victoria en Gimnasio ${tier}! +${gym.exp} EXP y +${gym.coins}🪙.${unlockMsg}`);
       } else {
         const consolation = Math.round(gym.exp * 0.25);
         addExp(a, consolation);
@@ -693,24 +757,25 @@
     }
 
     function renderRaise() {
-      const a = state.active;
+      const a = ensureUnitFields(state.active);
       if (!a) {
         return `
-          <div class="card">
-            <h2>Recluta a tu próximo Tirano</h2>
-            <p style="font-size:0.82rem;color:var(--muted);margin:0 0 10px;">
-              Elige un líder para criarlo hasta Nivel 50 y enviarlo a El Aposento.
+          <div class="card" style="text-align:center;">
+            <h2>Elige tu Bando</h2>
+            <p style="font-size:0.84rem;color:var(--muted);margin:0 0 12px;">
+              Selecciona <strong>Derecha</strong> o <strong>Izquierda</strong> para reclutar un tirano aleatorio y criarlo hasta el Nivel 50.
             </p>
-            <div class="roster-pick">
-              ${LEADERS.map(l => `
-                <button class="pick-card" onclick="startLeader('${l.id}')">
-                  <img src="sprites/${l.id}_1.png" alt="${l.name}" onerror="this.style.opacity=0.3" />
-                  <div>
-                    <div class="pick-name">${l.name}</div>
-                    <div class="pick-role">${l.bando === 'right' ? '🔵 Derecha' : '🔴 Izquierda'} · ${l.role}</div>
-                  </div>
-                </button>
-              `).join('')}
+            <div class="faction-grid">
+              <button class="faction-btn btn-blue" onclick="recruitRandom('right')">
+                <span class="f-icon">🔵</span>
+                <span class="f-title">Derecha</span>
+                <span class="f-sub">Tirano aleatorio</span>
+              </button>
+              <button class="faction-btn btn-red" onclick="recruitRandom('left')">
+                <span class="f-icon">🔴</span>
+                <span class="f-title">Izquierda</span>
+                <span class="f-sub">Tirano aleatorio</span>
+              </button>
             </div>
           </div>
         `;
@@ -723,6 +788,8 @@
       const expPct = a.level >= LIMITS.maxLevel ? 100 : Math.min(100, (a.exp / needExp) * 100);
       const trainCd = fmtCd(a.trainCooldownUntil);
       const mealCd = fmtCd(a.mealCooldownUntil);
+      const canRetire = a.level >= LIMITS.maxLevel;
+      const trainBlocked = a.sleeping || trainCd !== 'Listo' || state.daily.trainingsUsed >= LIMITS.trainings;
 
       return `
         <div class="card">
@@ -747,7 +814,7 @@
             <div class="bar-row">
               <span class="bar-label">EXP</span>
               <div class="bar-track"><div class="bar-fill fill-exp" style="width:${expPct}%"></div></div>
-              <span class="bar-val">${a.level >= LIMITS.maxLevel ? 'MAX' : `${a.exp}/${needExp}`}</span>
+              <span class="bar-val">${canRetire ? 'MAX' : `${a.exp}/${needExp}`}</span>
             </div>
             <div class="bar-row">
               <span class="bar-label">Hambre</span>
@@ -762,11 +829,16 @@
           </div>
 
           <div class="stats-grid">
-            ${[
-              ['hp', 'PS'], ['atk', 'ATQ'], ['def', 'DEF'], ['spAtk', 'ESP'], ['spd', 'VEL']
-            ].map(([k, label]) => {
-              const cls = a.personality.up === k ? 'stat-up' : (a.personality.down === k ? 'stat-down' : '');
-              return `<div class="stat-box">${label}<strong class="${cls}">${stats[k]}</strong></div>`;
+            ${STAT_META.map(s => {
+              const cls = a.personality.up === s.key ? 'stat-up' : (a.personality.down === s.key ? 'stat-down' : '');
+              const pts = (a.bonusStats[s.key] || 0) * (s.key === 'hp' ? 3 : 1);
+              return `
+                <div class="stat-box">
+                  ${s.short}
+                  <strong class="${cls}">${stats[s.key]}</strong>
+                  <span class="stat-bonus">${pts > 0 ? '+' + pts : '&nbsp;'}</span>
+                </div>
+              `;
             }).join('')}
           </div>
         </div>
@@ -776,9 +848,25 @@
             <span>💪 Entrenamientos hoy: <strong>${state.daily.trainingsUsed}/${LIMITS.trainings}</strong></span>
             <span>⏳ ${trainCd}</span>
           </div>
-          <div class="grid-2" style="margin-bottom:10px;">
-            <button class="btn-gold" onclick="doTrain()" ${a.sleeping || trainCd !== 'Listo' ? 'disabled' : ''}>Entrenar (-25⚡)</button>
-            <button class="btn-blue" onclick="toggleSleep()">${a.sleeping ? '☀️ Despertar' : '💤 Dormir'}</button>
+
+          <div class="grid-2" style="margin-bottom:6px;">
+            <button class="btn-gold" onclick="doTrain(null)" ${trainBlocked ? 'disabled' : ''}>
+              General (+110% EXP)
+            </button>
+            <button class="btn-blue" onclick="toggleSleep()">
+              ${a.sleeping ? '☀️ Despertar' : '💤 Dormir'}
+            </button>
+          </div>
+
+          <div class="hint">Entrenamiento enfocado (+100% EXP · cada 2 sesiones sube el stat):</div>
+          <div class="focus-grid">
+            ${STAT_META.map(s => `
+              <button class="focus-btn" onclick="doTrain('${s.key}')" ${trainBlocked ? 'disabled' : ''}>
+                <span>${s.icon}</span>
+                <span>${s.short}</span>
+                <span class="focus-prog">${a.trainProgress[s.key] || 0}/2</span>
+              </button>
+            `).join('')}
           </div>
 
           <div class="subinfo">
@@ -787,21 +875,21 @@
           </div>
           <div class="grid-2">
             ${MEALS.map(m => `
-              <button onclick="doMeal('${m.id}')" ${a.sleeping || mealCd !== 'Listo' || state.coins < m.cost ? 'disabled' : ''}>
+              <button onclick="doMeal('${m.id}')" ${a.sleeping || mealCd !== 'Listo' || state.daily.mealsUsed >= LIMITS.meals || state.coins < m.cost ? 'disabled' : ''}>
                 ${m.name}<br><span style="font-size:0.72rem;color:var(--gold);">${m.cost === 0 ? 'Gratis' : m.cost + ' 🪙'} · +${Math.round(m.expPct*100)}% EXP</span>
               </button>
             `).join('')}
           </div>
 
-          <button style="width:100%;margin-top:10px;" class="${a.level >= LIMITS.maxLevel ? 'btn-gold' : ''}" onclick="sendToAposento()">
-            🏛️ Enviar a El Aposento ${a.level >= LIMITS.maxLevel ? '(¡Nivel Máximo!)' : ''}
+          <button style="width:100%;margin-top:10px;" class="${canRetire ? 'btn-gold' : ''}" onclick="sendToAposento()" ${canRetire ? '' : 'disabled'}>
+            ${canRetire ? '🏛️ Jubilar en El Aposento (¡Nivel 50!)' : `🔒 Jubilar en El Aposento (Requiere Nv. ${LIMITS.maxLevel})`}
           </button>
         </div>
       `;
     }
 
     function renderGyms() {
-      const a = state.active;
+      const a = ensureUnitFields(state.active);
       const tpl = a ? LEADERS.find(l => l.id === a.leaderId) : null;
       const bando = tpl ? tpl.bando : 'right';
 
@@ -812,19 +900,20 @@
             <span>Tickets hoy: <strong>${state.daily.gymTicketsLeft}/${LIMITS.gymTickets}</strong></span>
             <span>Máx. ${LIMITS.gymRepeats} repeticiones/gimnasio</span>
           </div>
-          ${!a ? '<p style="font-size:0.82rem;color:var(--muted);">Recluta un líder en Crianza para competir.</p>' : ''}
+          ${!a ? '<p style="font-size:0.82rem;color:var(--muted);">Elige bando en Crianza para competir.</p>' : ''}
           ${GYMS.map(g => {
             const name = bando === 'right' ? g.right : g.left;
             const used = state.daily.gymClearsToday[g.tier] || 0;
+            const locked = a && g.tier > a.maxGymUnlocked;
             const prob = a ? gymWinChance(a.level, g.recLvl) : 0;
             return `
-              <div class="gym-item">
+              <div class="gym-item ${locked ? 'locked' : ''}">
                 <div>
-                  <div style="font-weight:800;font-size:0.88rem;">${g.tier}. ${name}</div>
+                  <div style="font-weight:800;font-size:0.88rem;">${locked ? '🔒 ' : ''}${g.tier}. ${name}</div>
                   <div class="gym-meta">Nv. rec: ${g.recLvl} · +${g.exp} EXP · +${g.coins} 🪙 · Hoy: ${used}/${LIMITS.gymRepeats}</div>
                 </div>
-                <button class="btn-red" onclick="fightGym(${g.tier})" ${!a || state.daily.gymTicketsLeft <= 0 || used >= LIMITS.gymRepeats ? 'disabled' : ''}>
-                  ${a ? prob + '%' : 'Luchar'}
+                <button class="btn-red" onclick="fightGym(${g.tier})" ${!a || locked || state.daily.gymTicketsLeft <= 0 || used >= LIMITS.gymRepeats ? 'disabled' : ''}>
+                  ${!a ? 'Luchar' : (locked ? '🔒' : prob + '%')}
                 </button>
               </div>
             `;
@@ -838,10 +927,10 @@
         <div class="card">
           <h2>El Aposento (${state.aposento.length})</h2>
           <p style="font-size:0.8rem;color:var(--muted);margin:0 0 10px;">
-            Aquí se guardan sin límite todos los tiranos que hayas criado para formar tu equipo 3 vs 3.
+            Aquí se guardan sin límite todos los tiranos jubilados al Nivel 50 para formar tu equipo 3 vs 3.
           </p>
           ${state.aposento.length === 0
-            ? '<p style="text-align:center;color:var(--muted);padding:20px 0;">Todavía no has guardado ningún tirano.</p>'
+            ? '<p style="text-align:center;color:var(--muted);padding:20px 0;">Todavía no has jubilado ningún tirano.</p>'
             : state.aposento.map(u => {
                 const tpl = LEADERS.find(l => l.id === u.leaderId);
                 const s = calcStats(u);
@@ -851,7 +940,7 @@
                     <div style="flex:1;">
                       <div style="font-weight:800;">${tpl.name} <span style="color:var(--gold);font-size:0.8rem;">Nv.${u.level}</span></div>
                       <div style="font-size:0.74rem;color:var(--muted);">${u.personality.name} · ${tpl.bando === 'right' ? 'Derecha' : 'Izquierda'}</div>
-                      <div style="font-size:0.72rem;margin-top:3px;">PS ${s.hp} · ATQ ${s.atk} · DEF ${s.def} · ESP ${s.spAtk} · VEL ${s.spd}</div>
+                      <div style="font-size:0.72rem;margin-top:3px;">PS ${s.hp} · Puño ${s.atk} · Búnker ${s.def} · Orat. ${s.spAtk} · Golpe ${s.spd}</div>
                     </div>
                   </div>
                 `;
