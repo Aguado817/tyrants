@@ -1951,12 +1951,12 @@
     
     function onArenaMoveClick(i) {
       if (battle && battle.isPvp) return submitPvpChoice('move', i);
-      return useMove(i);
+      return playerTurn('move', i);
     }
 
     function onArenaSwitchClick(i) {
       if (battle && battle.isPvp) return submitPvpChoice('switch', i);
-      return switchUnit(i);
+      return playerTurn('switch', i);
     }
 
     function resolvePvpTurnIfReady() {
