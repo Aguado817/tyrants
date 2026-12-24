@@ -334,7 +334,27 @@
     }
     .aposento-item.selected { border-color: var(--gold); background: rgba(232,184,75,0.12); }
     .aposento-top { display: flex; align-items: center; gap: 10px; }
-    .aposento-top img { width: 58px; height: 58px; image-rendering: pixelated; object-fit: contain; }
+    .aposento-top img { width: 58px; height: 58px; image-rendering: pixelated; object-fit: contain; cursor: zoom-in; }
+
+    .sprite-preview-stage {
+      width: 50vw;
+      max-width: 240px;
+      aspect-ratio: 1 / 1;
+      margin: 4px auto 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      background: radial-gradient(circle at 50% 70%, rgba(232,184,75,0.22), rgba(0,0,0,0.55) 72%);
+      border: 1px solid rgba(232,184,75,0.45);
+      padding: 10px;
+    }
+    .sprite-preview-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      image-rendering: pixelated;
+    }
 
     .arena-field {
       display: flex;
@@ -652,7 +672,6 @@
 
         if ((mode === 'pull' || mode === 'login-smart') && data?.state) {
           const merged = normalizeLoadedState(data.state);
-          // Conserva boosts activos locales si la nube no los tenía o tenía uno menor
           merged.expBoostUntil = Math.max(merged.expBoostUntil || 0, state.expBoostUntil || 0);
           merged.coolBoostUntil = Math.max(merged.coolBoostUntil || 0, state.coolBoostUntil || 0);
           state = merged;
@@ -1145,6 +1164,20 @@
         </div>
       `;
       document.getElementById('modal-content').innerHTML = html;
+      document.getElementById('modal').classList.add('open');
+    }
+
+    function openSpritePreview(uid) {
+      const u = ensureUnitFields(findUnitByUid(uid));
+      if (!u) return;
+      const tpl = LEADERS.find(l => l.id === u.leaderId);
+      const stg = stageForLevel(u.level);
+      document.getElementById('modal-content').innerHTML = `
+        <div class="modal-header"><h3>${tpl.name} · Nv. ${u.level}</h3><button style="padding:4px 10px;" onclick="closeModal()">✕</button></div>
+        <div class="sprite-preview-stage"><img class="sprite-preview-img" src="${spriteUrl(u.leaderId, u.level)}" alt="${tpl.name}" /></div>
+        <div class="subinfo"><span>Etapa ${stg} (${stageTitle(stg)})</span><span>${tpl.bando === 'right' ? 'Derecha' : 'Izquierda'} · ${u.personality.name}</span></div>
+        <div class="passive-box"><strong>Pasiva — ${tpl.passive.name}:</strong> ${tpl.passive.desc}</div>
+      `;
       document.getElementById('modal').classList.add('open');
     }
 
@@ -1648,7 +1681,7 @@
       return `
         <div class="card">
           <h2>El Aposento (${state.aposento.length})</h2>
-          <p style="font-size:0.8rem;color:var(--muted);margin:0 0 10px;">Aquí se guardan sin límite todos los tiranos jubilados al Nivel 50.</p>
+          <p style="font-size:0.8rem;color:var(--muted);margin:0 0 10px;">Aquí se guardan sin límite todos los tiranos jubilados al Nivel 50. Toca una imagen para verla en grande.</p>
           ${state.aposento.length === 0
             ? '<p style="text-align:center;color:var(--muted);padding:20px 0;">Todavía no has jubilado ningún tirano.</p>'
             : state.aposento.map(u => {
@@ -1658,7 +1691,7 @@
                 return `
                   <div class="aposento-item">
                     <div class="aposento-top">
-                      <img src="${spriteUrl(u.leaderId, u.level)}" alt="${tpl.name}" />
+                      <img src="${spriteUrl(u.leaderId, u.level)}" alt="${tpl.name}" onclick="event.stopPropagation(); openSpritePreview('${u.uid}')" />
                       <div style="flex:1;">
                         <div style="font-weight:800;">${tpl.name} <span style="color:var(--gold);font-size:0.8rem;">Nv.${u.level}</span></div>
                         <div style="font-size:0.74rem;color:var(--muted);">${u.personality.name} · ${tpl.bando === 'right' ? 'Derecha' : 'Izquierda'} · ${tpl.passive.name}</div>
