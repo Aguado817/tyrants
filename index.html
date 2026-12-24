@@ -1688,6 +1688,55 @@
       return pct <= 0.25 ? 'low' : (pct <= 0.5 ? 'mid' : '');
     }
 
+    let leaderboardRows = [];
+    let leaderboardLoading = false;
+
+    async function loadLeaderboard() {
+      if (!sb || leaderboardLoading) return;
+      leaderboardLoading = true;
+      render();
+      try {
+        const { data, error } = await sb
+          .from('tyrants_saves')
+          .select('user_id, nickname, wins, losses, aposento_count, updated_at')
+          .order('wins', { ascending: false })
+          .order('aposento_count', { ascending: false })
+          .limit(20);
+        if (error) throw error;
+        leaderboardRows = data || [];
+      } catch (e) {
+        toast('No se pudo cargar el ranking.');
+      } finally {
+        leaderboardLoading = false;
+        render();
+      }
+    }
+
+    function renderLeaderboardCard() {
+      return `
+        <div class="card" style="margin-top:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <h2 style="margin:0;">Ranking del grupo</h2>
+            <button style="padding:5px 9px;font-size:0.75rem;" onclick="loadLeaderboard()" ${leaderboardLoading ? 'disabled' : ''}>
+              ${leaderboardLoading ? 'Cargando...' : 'Actualizar'}
+            </button>
+          </div>
+          ${leaderboardRows.length === 0
+            ? '<p style="font-size:0.8rem;color:var(--muted);margin:0;">Pulsa Actualizar para cargar la clasificación.</p>'
+            : leaderboardRows.map((r, i) => `
+                <div class="gym-item">
+                  <div>
+                    <div style="font-weight:800;font-size:0.86rem;">#${i + 1} ${r.nickname || 'Tirano'}</div>
+                    <div class="gym-meta">Aposento: ${r.aposento_count ?? 0} tiranos</div>
+                  </div>
+                  <div style="font-weight:800;font-size:0.82rem;color:var(--gold);">${r.wins ?? 0}V - ${r.losses ?? 0}D</div>
+                </div>
+              `).join('')
+          }
+        </div>
+      `;
+    }
+    
     function renderArena() {
       if (!battle) {
         const synPreview = selectedTeamUids.length === 3
@@ -1715,6 +1764,7 @@
             }
             ${state.aposento.length >= 3 ? `<button class="btn-red" style="width:100%;margin-top:6px;" onclick="startArenaBattle(false)" ${selectedTeamUids.length !== 3 ? 'disabled' : ''}>⚔️ Combatir con mi Escuadrón (${selectedTeamUids.length}/3)</button>` : ''}
           </div>
+        ${renderLeaderboardCard()}
         `;
       }
 
