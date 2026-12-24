@@ -957,7 +957,7 @@
       a.energy = coolBypass ? 100 : Math.max(0, a.energy - 25);
       a.hunger = coolBypass ? 100 : Math.max(0, a.hunger - 20);
       if (!coolBypass) state.daily.trainingsUsed++;
-      a.trainCooldownUntil = 0;
+      a.trainCooldownUntil = coolBypass ? 0 : Date.now() + LIMITS.cooldownMs;
 
       const mult = focusStat ? 1.00 : 1.10;
       const gain = Math.round(expForLevel(a.level) * mult);
@@ -997,7 +997,7 @@
 
       if (!coolBypass) state.coins -= meal.cost;
       if (!coolBypass) state.daily.mealsUsed++;
-      a.mealCooldownUntil = 0;
+      a.mealCooldownUntil = coolBypass ? 0 : Date.now() + LIMITS.cooldownMs;
       a.hunger = Math.min(100, a.hunger + meal.hunger);
       a.energy = Math.min(100, a.energy + meal.energy);
 
