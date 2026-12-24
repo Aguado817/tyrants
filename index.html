@@ -1736,6 +1736,370 @@
         </div>
       `;
     }
+
+    // ==================== PVP POR CÓDIGO DE SALA (REALTIME) ====================
+    let pvp = {
+      code: '',
+      role: null, // 'host' | 'guest'
+      channel: null,
+      status: 'idle', // 'idle' | 'waiting' | 'ready' | 'battling' | 'finished'
+      myTeam: null,
+      mySyn: null,
+      oppTeam: null,
+      oppSyn: null,
+      oppName: 'Rival',
+      myReady: false,
+      oppReady: false,
+      myChoice: null, // { type: 'move'|'switch', idx: number }
+      oppChoice: null,
+      turn: 0,
+      lastAction: ''
+    };
+
+    function genRoomCode() {
+      const n = Math.floor(1000 + Math.random() * 9000);
+      return `SALA-${n}`;
+    }
+
+    function serializeTeamForPvp(units) {
+      return units.map(u => {
+        ensureUnitFields(u);
+        return {
+          uid: u.uid,
+          leaderId: u.leaderId,
+          level: u.level,
+          personality: u.personality,
+          bonusStats: u.bonusStats,
+          equippedMoves: [...u.equippedMoves]
+        };
+      });
+    }
+
+    function leavePvpRoom(silent = false) {
+      if (pvp.channel && sb) {
+        sb.removeChannel(pvp.channel);
+      }
+      pvp = {
+        code: '',
+        role: null,
+        channel: null,
+        status: 'idle',
+        myTeam: null,
+        mySyn: null,
+        oppTeam: null,
+        oppSyn: null,
+        oppName: 'Rival',
+        myReady: false,
+        oppReady: false,
+        myChoice: null,
+        oppChoice: null,
+        turn: 0,
+        lastAction: ''
+      };
+      if (!silent) {
+        toast('Saliste de la sala PvP.');
+        render();
+      }
+    }
+
+    function bindPvpChannel(code) {
+      if (!sb) return toast('Supabase no disponible.');
+      if (pvp.channel) sb.removeChannel(pvp.channel);
+
+      const myName = cloudUser?.email ? cloudUser.email.split('@')[0] : 'Tirano';
+      const channel = sb.channel(`tyrants_pvp_${code}`, {
+        config: { broadcast: { self: false } }
+      });
+
+      channel
+        .on('broadcast', { event: 'hello' }, ({ payload }) => {
+          pvp.oppName = payload?.name || 'Rival';
+          if (pvp.myReady) {
+            sendPvpEvent('team_ready', { name: myName, team: pvp.myTeam, syn: pvp.mySyn });
+          }
+          render();
+        })
+        .on('broadcast', { event: 'team_ready' }, ({ payload }) => {
+          pvp.oppName = payload?.name || 'Rival';
+          pvp.oppTeam = payload?.team || null;
+          pvp.oppSyn = payload?.syn || null;
+          pvp.oppReady = Boolean(pvp.oppTeam && pvp.oppTeam.length === 3);
+          checkStartPvpBattle();
+          render();
+        })
+        .on('broadcast', { event: 'turn_choice' }, ({ payload }) => {
+          if (payload?.turn !== pvp.turn) return;
+          pvp.oppChoice = payload?.choice || null;
+          resolvePvpTurnIfReady();
+          render();
+        })
+        .on('broadcast', { event: 'leave' }, () => {
+          toast('El rival abandonó la sala PvP.');
+          leavePvpRoom(true);
+          render();
+        })
+        .subscribe((status) => {
+          if (status === 'SUBSCRIBED') {
+            sendPvpEvent('hello', { name: myName });
+          }
+        });
+
+      pvp.channel = channel;
+    }
+
+    function sendPvpEvent(event, payload) {
+      if (!pvp.channel) return;
+      pvp.channel.send({ type: 'broadcast', event, payload });
+    }
+
+    function createPvpRoom() {
+      if (!sb) return toast('Configura Supabase para jugar PvP.');
+      if (selectedTeamUids.length !== 3) return toast('Selecciona 3 tiranos de El Aposento primero.');
+      const raw = selectedTeamUids.map(uid => state.aposento.find(u => u.uid === uid)).filter(Boolean);
+      if (raw.length !== 3) return toast('Equipo incompleto.');
+
+      const code = genRoomCode();
+      pvp.code = code;
+      pvp.role = 'host';
+      pvp.status = 'waiting';
+      pvp.myTeam = serializeTeamForPvp(raw);
+      pvp.mySyn = getTeamSynergy(raw);
+      pvp.myReady = true;
+      pvp.oppReady = false;
+      pvp.oppTeam = null;
+      pvp.oppChoice = null;
+      pvp.myChoice = null;
+      pvp.turn = 1;
+      pvp.lastAction = `Sala ${code} creada. Compártela por WhatsApp.`;
+
+      bindPvpChannel(code);
+      toast(`📡 Sala ${code} creada.`);
+      render();
+    }
+
+    function joinPvpRoom() {
+      if (!sb) return toast('Configura Supabase para jugar PvP.');
+      const input = document.getElementById('pvp-code-input');
+      const code = (input?.value || '').trim().toUpperCase();
+      if (!code) return toast('Escribe un código de sala (ej. SALA-4920).');
+      if (selectedTeamUids.length !== 3) return toast('Selecciona 3 tiranos de El Aposento primero.');
+      const raw = selectedTeamUids.map(uid => state.aposento.find(u => u.uid === uid)).filter(Boolean);
+      if (raw.length !== 3) return toast('Equipo incompleto.');
+
+      pvp.code = code;
+      pvp.role = 'guest';
+      pvp.status = 'waiting';
+      pvp.myTeam = serializeTeamForPvp(raw);
+      pvp.mySyn = getTeamSynergy(raw);
+      pvp.myReady = true;
+      pvp.oppReady = false;
+      pvp.oppTeam = null;
+      pvp.oppChoice = null;
+      pvp.myChoice = null;
+      pvp.turn = 1;
+      pvp.lastAction = `Conectando a ${code}...`;
+
+      bindPvpChannel(code);
+      setTimeout(() => {
+        const myName = cloudUser?.email ? cloudUser.email.split('@')[0] : 'Tirano';
+        sendPvpEvent('team_ready', { name: myName, team: pvp.myTeam, syn: pvp.mySyn });
+      }, 350);
+      render();
+    }
+
+    function checkStartPvpBattle() {
+      if (!pvp.myReady || !pvp.oppReady || pvp.status === 'battling' || pvp.status === 'finished') return;
+
+      const pSyn = pvp.mySyn || getTeamSynergy(pvp.myTeam);
+      const eSyn = pvp.oppSyn || getTeamSynergy(pvp.oppTeam);
+
+      battle = {
+        isPvp: true,
+        pTeam: pvp.myTeam.map(u => makeBattleUnit(u, pSyn)),
+        eTeam: pvp.oppTeam.map(u => makeBattleUnit(u, eSyn)),
+        pSyn,
+        eSyn,
+        pIdx: 0,
+        eIdx: 0,
+        lastAction: `⚔️ ¡PvP iniciado contra ${pvp.oppName}! Turno 1: elige tu acción.`,
+        mustSwitch: false,
+        over: false,
+        winner: null
+      };
+      const msgs = [];
+      onUnitEnter(battle.pTeam[0], battle.eTeam[0], msgs);
+      onUnitEnter(battle.eTeam[0], battle.pTeam[0], msgs);
+      if (msgs.length) battle.lastAction = msgs[msgs.length - 1];
+      pvp.status = 'battling';
+      pvp.turn = 1;
+      pvp.myChoice = null;
+      pvp.oppChoice = null;
+    }
+
+    function submitPvpChoice(type, idx) {
+      if (!battle || !battle.isPvp || battle.over) return;
+      if (pvp.myChoice) return toast('Esperando la jugada del rival...');
+      if (battle.mustSwitch && type !== 'switch') return toast('Debes elegir un tirano de reserva.');
+      if (type === 'switch' && (idx === battle.pIdx || battle.pTeam[idx].hp <= 0)) return;
+
+      pvp.myChoice = { type, idx };
+      sendPvpEvent('turn_choice', { turn: pvp.turn, choice: pvp.myChoice });
+      battle.lastAction = `⏳ Jugada enviada. Esperando a ${pvp.oppName}...`;
+      resolvePvpTurnIfReady();
+      render();
+    }
+
+    function resolvePvpTurnIfReady() {
+      if (!battle || !battle.isPvp || !pvp.myChoice || !pvp.oppChoice) return;
+
+      const myC = pvp.myChoice;
+      const opC = pvp.oppChoice;
+      const pUnit = battle.pTeam[battle.pIdx];
+      const eUnit = battle.eTeam[battle.eIdx];
+
+      // Caso cambio obligatorio tras KO
+      if (battle.mustSwitch) {
+        if (myC.type === 'switch' && battle.pTeam[myC.idx]?.hp > 0) {
+          battle.pIdx = myC.idx;
+          const m = [];
+          onUnitEnter(battle.pTeam[battle.pIdx], eUnit, m);
+          battle.lastAction = `🔄 Sacaste a ${battle.pTeam[battle.pIdx].name}.`;
+        }
+        battle.mustSwitch = false;
+        pvp.myChoice = null;
+        pvp.oppChoice = null;
+        pvp.turn++;
+        return;
+      }
+
+      pUnit.shield = false; pUnit.endure = false; pUnit.stalinProcThisTurn = false;
+      eUnit.shield = false; eUnit.endure = false; eUnit.stalinProcThisTurn = false;
+
+      if (myC.type === 'switch') battle.pIdx = myC.idx;
+      if (opC.type === 'switch') battle.eIdx = opC.idx;
+
+      const activeP = battle.pTeam[battle.pIdx];
+      const activeE = battle.eTeam[battle.eIdx];
+      let lastMsg = '';
+
+      const pMove = myC.type === 'move' ? activeP.moves[myC.idx] : null;
+      const eMove = opC.type === 'move' ? activeE.moves[opC.idx] : null;
+
+      if (pMove && eMove) {
+        const pPrio = MOVES[pMove.id].prio || 0;
+        const ePrio = MOVES[eMove.id].prio || 0;
+        const pFirst = pPrio !== ePrio ? pPrio > ePrio : effStat(activeP, 'spd') >= effStat(activeE, 'spd');
+
+        if (pFirst) {
+          lastMsg = executeMove(activeP, activeE, pMove, battle.pTeam, battle.eTeam, true);
+          if (activeE.hp > 0 && activeP.hp > 0) {
+            lastMsg = executeMove(activeE, activeP, eMove, battle.eTeam, battle.pTeam, false);
+          }
+        } else {
+          lastMsg = executeMove(activeE, activeP, eMove, battle.eTeam, battle.pTeam, false);
+          if (activeP.hp > 0 && activeE.hp > 0) {
+            lastMsg = executeMove(activeP, activeE, pMove, battle.pTeam, battle.eTeam, true);
+          }
+        }
+      } else if (pMove) {
+        lastMsg = executeMove(activeP, activeE, pMove, battle.pTeam, battle.eTeam, true);
+      } else if (eMove) {
+        lastMsg = executeMove(activeE, activeP, eMove, battle.eTeam, battle.pTeam, false);
+      } else {
+        lastMsg = '🔄 Ambos entrenadores cambiaron de tirano.';
+      }
+
+      for (const u of [battle.pTeam[battle.pIdx], battle.eTeam[battle.eIdx]]) {
+        if (u.hp > 0) {
+          if (u.noCritTurns > 0) u.noCritTurns--;
+          if (u.desgaste) {
+            const tick = Math.max(1, Math.round(u.maxHp * 0.10));
+            u.hp = Math.max(0, u.hp - tick);
+            lastMsg = `🔥 ${u.name} sufrió -${tick} PS por Desgaste.`;
+          }
+        }
+      }
+
+      const eAlive = battle.eTeam.findIndex(u => u.hp > 0);
+      const pAlive = battle.pTeam.findIndex(u => u.hp > 0);
+
+      if (eAlive === -1 && pAlive === -1) {
+        battle.over = true;
+        pvp.status = 'finished';
+        lastMsg = '🤝 ¡Empate técnico en la sala PvP!';
+      } else if (eAlive === -1) {
+        battle.over = true;
+        battle.winner = 'player';
+        pvp.status = 'finished';
+        state.arenaStats.wins++;
+        state.coins += 200;
+        saveState();
+        lastMsg = `🏆 ¡Victoria PvP contra ${pvp.oppName}! (+200 🪙)`;
+      } else if (pAlive === -1) {
+        battle.over = true;
+        battle.winner = 'enemy';
+        pvp.status = 'finished';
+        state.arenaStats.losses++;
+        saveState();
+        lastMsg = `💀 Derrota PvP frente a ${pvp.oppName}.`;
+      } else {
+        if (battle.eTeam[battle.eIdx].hp <= 0) {
+          battle.eIdx = eAlive;
+          const m = [];
+          onUnitEnter(battle.eTeam[eAlive], battle.pTeam[battle.pIdx], m);
+          lastMsg = `💥 Rival KO. Entra ${battle.eTeam[eAlive].name}.`;
+        }
+        if (battle.pTeam[battle.pIdx].hp <= 0) {
+          battle.mustSwitch = true;
+          lastMsg = `💥 ¡${battle.pTeam[battle.pIdx].name} cayó! Elige tu reserva.`;
+        }
+      }
+
+      battle.lastAction = lastMsg;
+      pvp.myChoice = null;
+      pvp.oppChoice = null;
+      pvp.turn++;
+    }
+
+    function copyPvpCode() {
+      if (!pvp.code) return;
+      navigator.clipboard?.writeText(pvp.code).catch(() => {});
+      toast(`📋 Código ${pvp.code} copiado.`);
+    }
+
+    function renderPvpCard() {
+      if (pvp.status !== 'idle') {
+        return `
+          <div class="card" style="margin-top:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <h2 style="margin:0;">Sala ${pvp.code}</h2>
+              <button style="padding:5px 9px;font-size:0.75rem;" onclick="copyPvpCode()">📋 Copiar</button>
+            </div>
+            <p style="font-size:0.8rem;color:var(--muted);margin:0 0 8px;">
+              Estado: <strong>${pvp.status === 'waiting' ? `Esperando rival (${pvp.oppReady ? 'Listo' : 'Conectando'})...` : pvp.status}</strong>
+            </p>
+            <p style="font-size:0.8rem;margin:0 0 10px;">${pvp.lastAction || ''}</p>
+            <button class="btn-red" style="width:100%;" onclick="leavePvpRoom()">Salir de la sala</button>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="card" style="margin-top:10px;">
+          <h2>PvP por código de sala</h2>
+          <p style="font-size:0.78rem;color:var(--muted);margin:0 0 8px;">
+            Elige 3 tiranos arriba para crear una sala o unirte con el código de un colega.
+          </p>
+          <button class="btn-blue" style="width:100%;margin-bottom:8px;" onclick="createPvpRoom()" ${selectedTeamUids.length !== 3 ? 'disabled' : ''}>
+            📡 Crear sala (SALA-XXXX)
+          </button>
+          <div style="display:flex;gap:6px;">
+            <input id="pvp-code-input" type="text" placeholder="SALA-4920" maxlength="10" style="text-transform:uppercase;" />
+            <button class="btn-gold" onclick="joinPvpRoom()" ${selectedTeamUids.length !== 3 ? 'disabled' : ''}>Unirse</button>
+          </div>
+        </div>
+      `;
+    }
     
     function renderArena() {
       if (!battle) {
