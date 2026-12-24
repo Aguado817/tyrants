@@ -1557,8 +1557,9 @@
       const trainCd = fmtCd(a.trainCooldownUntil);
       const mealCd = fmtCd(a.mealCooldownUntil);
       const canRetire = a.level >= LIMITS.maxLevel;
-      const trainBlocked = a.sleeping || (!hasCoolBoost() && (trainCd !== 'Listo' || state.daily.trainingsUsed >= LIMITS.trainings));
-      return `
+      const coolActive = typeof hasCoolBoost === 'function' && hasCoolBoost();
+const trainBlocked = a.sleeping || (!coolActive && (trainCd !== 'Listo' || state.daily.trainingsUsed >= LIMITS.trainings));
+const mealBlocked = a.sleeping || (!coolActive && (mealCd !== 'Listo' || state.daily.mealsUsed >= LIMITS.meals));
         <div class="card">
           <div class="stage">
             <span class="stage-badge ${tpl.bando === 'right' ? 'bando-right' : 'bando-left'}">${tpl.bando === 'right' ? 'Derecha' : 'Izquierda'} · ${stageTitle(stg)}</span>
