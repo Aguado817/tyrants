@@ -1948,6 +1948,16 @@
       resolvePvpTurnIfReady();
       render();
     }
+    
+    function onArenaMoveClick(i) {
+      if (battle && battle.isPvp) return submitPvpChoice('move', i);
+      return useMove(i);
+    }
+
+    function onArenaSwitchClick(i) {
+      if (battle && battle.isPvp) return submitPvpChoice('switch', i);
+      return switchUnit(i);
+    }
 
     function resolvePvpTurnIfReady() {
       if (!battle || !battle.isPvp || !pvp.myChoice || !pvp.oppChoice) return;
