@@ -2129,6 +2129,7 @@
             ${state.aposento.length >= 3 ? `<button class="btn-red" style="width:100%;margin-top:6px;" onclick="startArenaBattle(false)" ${selectedTeamUids.length !== 3 ? 'disabled' : ''}>⚔️ Combatir con mi Escuadrón (${selectedTeamUids.length}/3)</button>` : ''}
           </div>
         ${renderLeaderboardCard()}
+        ${renderPvpCard()}
         `;
       }
 
