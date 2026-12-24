@@ -8,6 +8,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="sprites/icon-192.png" />
   <link rel="apple-touch-icon" href="sprites/icon-192.png" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bg-overlay: rgba(12, 10, 12, 0.72);
@@ -54,40 +55,57 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 6px;
       background: var(--panel);
       border: 2px solid var(--panel-border);
       border-radius: 10px;
-      padding: 8px 12px;
+      padding: 8px 10px;
       backdrop-filter: blur(4px);
     }
     .brand {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       font-weight: 900;
-      letter-spacing: 1.5px;
+      letter-spacing: 1px;
       color: var(--gold);
-      font-size: 1.15rem;
+      font-size: 1rem;
       text-transform: uppercase;
     }
     .brand img {
-      width: 28px;
-      height: 28px;
+      width: 26px;
+      height: 26px;
       border-radius: 6px;
       image-rendering: pixelated;
     }
     .resources {
       display: flex;
-      gap: 10px;
-      font-size: 0.85rem;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
       font-weight: 700;
+      flex-wrap: wrap;
+      justify-content: flex-end;
     }
     .pill {
       background: rgba(0,0,0,0.45);
       border: 1px solid rgba(232,184,75,0.4);
-      padding: 3px 8px;
+      padding: 3px 7px;
       border-radius: 999px;
       color: var(--gold);
+    }
+    .btn-cloud {
+      padding: 3px 8px;
+      font-size: 0.74rem;
+      border-radius: 999px;
+      border: 1px solid rgba(147,197,253,0.5);
+      background: rgba(37,99,235,0.28);
+      color: #dbeafe;
+    }
+    .btn-cloud.synced {
+      border-color: rgba(74,222,128,0.6);
+      background: rgba(22,163,74,0.25);
+      color: #dcfce7;
     }
 
     .card {
@@ -245,9 +263,8 @@
     }
     .focus-prog { font-size: 0.64rem; color: var(--gold); }
 
-    button {
+    button, input {
       font-family: inherit;
-      cursor: pointer;
       border-radius: 8px;
       border: 1px solid var(--panel-border);
       background: rgba(42, 36, 34, 0.95);
@@ -255,10 +272,12 @@
       padding: 9px 10px;
       font-weight: 700;
       font-size: 0.84rem;
-      transition: transform 0.08s, filter 0.15s;
     }
+    button { cursor: pointer; transition: transform 0.08s, filter 0.15s; }
     button:active { transform: scale(0.97); }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
+    input { width: 100%; font-weight: 500; background: rgba(0,0,0,0.45); }
+
     .btn-gold { background: linear-gradient(180deg, #c6922c, #8c5f14); border-color: #f4d06f; color: #fff; }
     .btn-red { background: linear-gradient(180deg, #b83227, #7f1d1d); border-color: #f87171; color: #fff; }
     .btn-blue { background: linear-gradient(180deg, #2563eb, #1e3a8a); border-color: #93c5fd; color: #fff; }
@@ -318,14 +337,10 @@
       padding: 10px;
       margin-bottom: 8px;
     }
-    .aposento-item.selected {
-      border-color: var(--gold);
-      background: rgba(232,184,75,0.12);
-    }
+    .aposento-item.selected { border-color: var(--gold); background: rgba(232,184,75,0.12); }
     .aposento-top { display: flex; align-items: center; gap: 10px; }
     .aposento-top img { width: 58px; height: 58px; image-rendering: pixelated; object-fit: contain; }
 
-    /* ==================== ARENA 3 VS 3 ==================== */
     .arena-field {
       display: flex;
       flex-direction: column;
@@ -335,12 +350,7 @@
       border-radius: 10px;
       padding: 10px;
     }
-    .fighter-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
+    .fighter-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .fighter-row.enemy { flex-direction: row-reverse; }
     .fighter-sprite {
       width: 96px;
@@ -365,28 +375,10 @@
       margin-bottom: 4px;
     }
     .team-dots { display: flex; gap: 4px; }
-    .dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: var(--green);
-      border: 1px solid rgba(255,255,255,0.5);
-    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--green); border: 1px solid rgba(255,255,255,0.5); }
     .dot.ko { background: #3f3f46; }
-    .status-line {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-      margin-top: 5px;
-      min-height: 16px;
-    }
-    .st-badge {
-      font-size: 0.62rem;
-      font-weight: 800;
-      padding: 1px 5px;
-      border-radius: 4px;
-      background: rgba(255,255,255,0.12);
-    }
+    .status-line { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; min-height: 16px; }
+    .st-badge { font-size: 0.62rem; font-weight: 800; padding: 1px 5px; border-radius: 4px; background: rgba(255,255,255,0.12); }
     .st-sleep { background: rgba(59,130,246,0.35); color: #bfdbfe; }
     .st-conf { background: rgba(168,85,247,0.35); color: #e9d5ff; }
     .st-desg { background: rgba(234,88,12,0.35); color: #fed7aa; }
@@ -404,32 +396,13 @@
       display: flex;
       align-items: center;
     }
-    .move-btn {
-      text-align: left;
-      padding: 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-    .move-btn-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.8rem;
-    }
+    .move-btn { text-align: left; padding: 8px; display: flex; flex-direction: column; gap: 2px; }
+    .move-btn-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; }
     .move-btn-sub { font-size: 0.68rem; color: var(--muted); font-weight: 500; }
     .bench-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
-    .bench-btn {
-      padding: 6px 4px;
-      font-size: 0.72rem;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 2px;
-    }
+    .bench-btn { padding: 6px 4px; font-size: 0.72rem; display: flex; flex-direction: column; align-items: center; gap: 2px; }
     .bench-btn.active-unit { border-color: var(--gold); background: rgba(232,184,75,0.16); }
 
-    /* Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -451,18 +424,10 @@
       border-radius: 14px;
       padding: 14px;
     }
-    .modal-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
-    }
-    .modal-header h3 {
-      margin: 0;
-      color: var(--gold);
-      font-size: 1rem;
-      text-transform: uppercase;
-    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .modal-header h3 { margin: 0; color: var(--gold); font-size: 1rem; text-transform: uppercase; }
+    .form-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; font-size: 0.78rem; color: var(--muted); }
+
     .move-row {
       display: flex;
       justify-content: space-between;
@@ -474,18 +439,8 @@
       padding: 8px 10px;
       margin-bottom: 6px;
     }
-    .move-row.equipped {
-      border-color: var(--gold);
-      background: rgba(232,184,75,0.12);
-    }
-    .move-tag {
-      font-size: 0.65rem;
-      font-weight: 800;
-      padding: 2px 5px;
-      border-radius: 4px;
-      text-transform: uppercase;
-      margin-right: 4px;
-    }
+    .move-row.equipped { border-color: var(--gold); background: rgba(232,184,75,0.12); }
+    .move-tag { font-size: 0.65rem; font-weight: 800; padding: 2px 5px; border-radius: 4px; text-transform: uppercase; margin-right: 4px; }
     .tag-fis { background: rgba(239,68,68,0.25); color: #fca5a5; }
     .tag-esp { background: rgba(59,130,246,0.25); color: #93c5fd; }
     .tag-est { background: rgba(56,183,100,0.25); color: #86efac; }
@@ -535,11 +490,7 @@
       align-items: center;
       gap: 2px;
     }
-    .nav button.active {
-      color: var(--gold);
-      background: rgba(232,184,75,0.12);
-      border-radius: 8px;
-    }
+    .nav button.active { color: var(--gold); background: rgba(232,184,75,0.12); border-radius: 8px; }
   </style>
 </head>
 <body>
@@ -557,6 +508,7 @@
       <div class="resources">
         <span class="pill">🪙 <span id="ui-coins">200</span></span>
         <span class="pill">🎟️ <span id="ui-tickets">3</span>/3</span>
+        <button id="ui-cloud-btn" class="btn-cloud" onclick="openAccountModal()">☁️ Cuenta</button>
       </div>
     </header>
 
@@ -599,7 +551,6 @@
       ofensiva_tot:  { id: 'ofensiva_tot',  name: 'Ofensiva Total',          cat: 'fis', pow: 105, pp: 5,  prio: 0,  desc: 'Golpe físico masivo; baja -1 tu Búnker.' },
       proclama_sup:  { id: 'proclama_sup',  name: 'Proclama Suprema',        cat: 'esp', pow: 105, pp: 5,  prio: 0,  desc: 'Descarga especial devastadora de alto impacto.' },
 
-      // Ataques Firma (Nv. 35)
       sig_franco:    { id: 'sig_franco',    name: 'El Generalísimo Aguanta', cat: 'est', pow: 0,   pp: 2,  prio: 2,  sig: true, desc: 'Aguanta golpe letal con 1 PS y contraataca (máx. 2 usos; repetir baja a 50%).' },
       sig_hitler:    { id: 'sig_hitler',    name: 'Furia en el Atril',       cat: 'esp', pow: 135, pp: 5,  prio: 0,  sig: true, desc: 'Daño especial creciente según PS perdidos (tope 135); 30% autoconfundirse.' },
       sig_mussolini: { id: 'sig_mussolini', name: 'Cambio de Chaqueta',      cat: 'est', pow: 0,   pp: 3,  prio: 0,  sig: true, desc: 'Intercambia sus modificaciones de stats con el rival.' },
@@ -613,112 +564,200 @@
     };
 
     const LEADERS = [
-      {
-        id: 'franco', name: 'Franco', bando: 'right', role: 'Tanque Defensivo',
-        base: { hp: 115, atk: 75, def: 110, spAtk: 70, spd: 55 },
-        passive: { name: 'Inmovilismo', desc: 'Reduce un 25% el daño de críticos y no puede ser obligado a cambiar de puesto.' },
-        learnset: [[1,'golpe_mesa'],[6,'desfile'],[14,'pantano'],[21,'censura'],[28,'carga_blind'],[35,'sig_franco'],[42,'decreto_ley']]
-      },
-      {
-        id: 'hitler', name: 'Hitler', bando: 'right', role: 'Cañón de Cristal',
-        base: { hp: 80, atk: 90, def: 65, spAtk: 120, spd: 95 },
-        passive: { name: 'Furia del Búnker', desc: 'Con menos del 35% de PS, su Oratoria y Puño de Hierro suben +25%.' },
-        learnset: [[1,'arenga'],[6,'propaganda'],[14,'guerra_nerv'],[21,'decreto_ley'],[28,'carga_blind'],[35,'sig_hitler'],[42,'proclama_sup']]
-      },
-      {
-        id: 'mussolini', name: 'Mussolini', bando: 'right', role: 'Luchador Brusco',
-        base: { hp: 95, atk: 105, def: 85, spAtk: 75, spd: 80 },
-        passive: { name: 'Oportunista', desc: 'Al entrar al campo, copia la mayor subida de stat activa del rival.' },
-        learnset: [[1,'golpe_mesa'],[6,'desfile'],[14,'sabotaje'],[21,'carga_blind'],[28,'censura'],[35,'sig_mussolini'],[42,'ofensiva_tot']]
-      },
-      {
-        id: 'pinochet', name: 'Pinochet', bando: 'right', role: 'Control Táctico',
-        base: { hp: 90, atk: 95, def: 95, spAtk: 85, spd: 85 },
-        passive: { name: 'Mano Dura', desc: 'Sus ataques físicos tienen +15% de probabilidad de bajar el Búnker rival.' },
-        learnset: [[1,'golpe_mesa'],[6,'toque_queda'],[14,'sabotaje'],[21,'censura'],[28,'carga_blind'],[35,'sig_pinochet'],[42,'ofensiva_tot']]
-      },
-      {
-        id: 'hirohito', name: 'Hirohito', bando: 'right', role: 'Estratega Veloz',
-        base: { hp: 85, atk: 75, def: 80, spAtk: 105, spd: 105 },
-        passive: { name: 'Mandato Divino', desc: 'La primera vez que entra en combate, recibe 30% menos daño en el primer golpe.' },
-        learnset: [[1,'arenga'],[6,'propaganda'],[14,'decreto_ley'],[21,'censura'],[28,'guerra_nerv'],[35,'sig_hirohito'],[42,'proclama_sup']]
-      },
-      {
-        id: 'fidel', name: 'Fidel', bando: 'left', role: 'Resistencia Pura',
-        base: { hp: 120, atk: 85, def: 95, spAtk: 85, spd: 65 },
-        passive: { name: 'Incombustible', desc: 'Anula automáticamente el primer estado alterado que intenten aplicarle.' },
-        learnset: [[1,'arenga'],[6,'desfile'],[14,'discurso_mar'],[21,'censura'],[28,'decreto_ley'],[35,'sig_fidel'],[42,'proclama_sup']]
-      },
-      {
-        id: 'che', name: 'Che', bando: 'left', role: 'Asesino Veloz',
-        base: { hp: 80, atk: 110, def: 65, spAtk: 80, spd: 115 },
-        passive: { name: 'Espíritu Guerrillero', desc: '+15% de probabilidad base de golpe crítico en todos sus ataques (1,5×).' },
-        learnset: [[1,'golpe_mesa'],[6,'propaganda'],[14,'sabotaje'],[21,'carga_blind'],[28,'guerra_nerv'],[35,'sig_che'],[42,'ofensiva_tot']]
-      },
-      {
-        id: 'stalin', name: 'Stalin', bando: 'left', role: 'Coloso de Acero',
-        base: { hp: 110, atk: 105, def: 100, spAtk: 75, spd: 60 },
-        passive: { name: 'Acero de Invierno', desc: 'Al recibir un golpe físico, baja 1 nivel el Golpe de Mano del atacante (1/turno).' },
-        learnset: [[1,'golpe_mesa'],[6,'desfile'],[14,'toque_queda'],[21,'carga_blind'],[28,'censura'],[35,'sig_stalin'],[42,'ofensiva_tot']]
-      },
-      {
-        id: 'mao', name: 'Mao', bando: 'left', role: 'Orador Especial',
-        base: { hp: 95, atk: 70, def: 85, spAtk: 115, spd: 80 },
-        passive: { name: 'Marea Roja', desc: 'Al derrotar a un rival, recupera un 20% de sus PS máximos al instante.' },
-        learnset: [[1,'arenga'],[6,'propaganda'],[14,'discurso_mar'],[21,'guerra_nerv'],[28,'decreto_ley'],[35,'sig_mao'],[42,'proclama_sup']]
-      },
-      {
-        id: 'lenin', name: 'Lenin', bando: 'left', role: 'Táctico Supremo',
-        base: { hp: 85, atk: 75, def: 80, spAtk: 110, spd: 100 },
-        passive: { name: 'Vanguardia', desc: 'Al salir por primera vez, sube +1 Oratoria (si rival es más lento) o +1 Golpe de Mano.' },
-        learnset: [[1,'arenga'],[6,'propaganda'],[14,'guerra_nerv'],[21,'decreto_ley'],[28,'toque_queda'],[35,'sig_lenin'],[42,'proclama_sup']]
-      }
+      { id: 'franco', name: 'Franco', bando: 'right', role: 'Tanque Defensivo', base: { hp: 115, atk: 75, def: 110, spAtk: 70, spd: 55 }, passive: { name: 'Inmovilismo', desc: 'Reduce un 25% el daño de críticos y no puede ser obligado a cambiar de puesto.' }, learnset: [[1,'golpe_mesa'],[6,'desfile'],[14,'pantano'],[21,'censura'],[28,'carga_blind'],[35,'sig_franco'],[42,'decreto_ley']] },
+      { id: 'hitler', name: 'Hitler', bando: 'right', role: 'Cañón de Cristal', base: { hp: 80, atk: 90, def: 65, spAtk: 120, spd: 95 }, passive: { name: 'Furia del Búnker', desc: 'Con menos del 35% de PS, su Oratoria y Puño de Hierro suben +25%.' }, learnset: [[1,'arenga'],[6,'propaganda'],[14,'guerra_nerv'],[21,'decreto_ley'],[28,'carga_blind'],[35,'sig_hitler'],[42,'proclama_sup']] },
+      { id: 'mussolini', name: 'Mussolini', bando: 'right', role: 'Luchador Brusco', base: { hp: 95, atk: 105, def: 85, spAtk: 75, spd: 80 }, passive: { name: 'Oportunista', desc: 'Al entrar al campo, copia la mayor subida de stat activa del rival.' }, learnset: [[1,'golpe_mesa'],[6,'desfile'],[14,'sabotaje'],[21,'carga_blind'],[28,'censura'],[35,'sig_mussolini'],[42,'ofensiva_tot']] },
+      { id: 'pinochet', name: 'Pinochet', bando: 'right', role: 'Control Táctico', base: { hp: 90, atk: 95, def: 95, spAtk: 85, spd: 85 }, passive: { name: 'Mano Dura', desc: 'Sus ataques físicos tienen +15% de probabilidad de bajar el Búnker rival.' }, learnset: [[1,'golpe_mesa'],[6,'toque_queda'],[14,'sabotaje'],[21,'censura'],[28,'carga_blind'],[35,'sig_pinochet'],[42,'ofensiva_tot']] },
+      { id: 'hirohito', name: 'Hirohito', bando: 'right', role: 'Estratega Veloz', base: { hp: 85, atk: 75, def: 80, spAtk: 105, spd: 105 }, passive: { name: 'Mandato Divino', desc: 'La primera vez que entra en combate, recibe 30% menos daño en el primer golpe.' }, learnset: [[1,'arenga'],[6,'propaganda'],[14,'decreto_ley'],[21,'censura'],[28,'guerra_nerv'],[35,'sig_hirohito'],[42,'proclama_sup']] },
+      { id: 'fidel', name: 'Fidel', bando: 'left', role: 'Resistencia Pura', base: { hp: 120, atk: 85, def: 95, spAtk: 85, spd: 65 }, passive: { name: 'Incombustible', desc: 'Anula automáticamente el primer estado alterado que intenten aplicarle.' }, learnset: [[1,'arenga'],[6,'desfile'],[14,'discurso_mar'],[21,'censura'],[28,'decreto_ley'],[35,'sig_fidel'],[42,'proclama_sup']] },
+      { id: 'che', name: 'Che', bando: 'left', role: 'Asesino Veloz', base: { hp: 80, atk: 110, def: 65, spAtk: 80, spd: 115 }, passive: { name: 'Espíritu Guerrillero', desc: '+15% de probabilidad base de golpe crítico en todos sus ataques (1,5×).' }, learnset: [[1,'golpe_mesa'],[6,'propaganda'],[14,'sabotaje'],[21,'carga_blind'],[28,'guerra_nerv'],[35,'sig_che'],[42,'ofensiva_tot']] },
+      { id: 'stalin', name: 'Stalin', bando: 'left', role: 'Coloso de Acero', base: { hp: 110, atk: 105, def: 100, spAtk: 75, spd: 60 }, passive: { name: 'Acero de Invierno', desc: 'Al recibir un golpe físico, baja 1 nivel el Golpe de Mano del atacante (1/turno).' }, learnset: [[1,'golpe_mesa'],[6,'desfile'],[14,'toque_queda'],[21,'carga_blind'],[28,'censura'],[35,'sig_stalin'],[42,'ofensiva_tot']] },
+      { id: 'mao', name: 'Mao', bando: 'left', role: 'Orador Especial', base: { hp: 95, atk: 70, def: 85, spAtk: 115, spd: 80 }, passive: { name: 'Marea Roja', desc: 'Al derrotar a un rival, recupera un 20% de sus PS máximos al instante.' }, learnset: [[1,'arenga'],[6,'propaganda'],[14,'discurso_mar'],[21,'guerra_nerv'],[28,'decreto_ley'],[35,'sig_mao'],[42,'proclama_sup']] },
+      { id: 'lenin', name: 'Lenin', bando: 'left', role: 'Táctico Supremo', base: { hp: 85, atk: 75, def: 80, spAtk: 110, spd: 100 }, passive: { name: 'Vanguardia', desc: 'Al salir por primera vez, sube +1 Oratoria (si rival es más lento) o +1 Golpe de Mano.' }, learnset: [[1,'arenga'],[6,'propaganda'],[14,'guerra_nerv'],[21,'decreto_ley'],[28,'toque_queda'],[35,'sig_lenin'],[42,'proclama_sup']] }
     ];
 
     const PERSONALITIES = [
-      { name: 'Belicista',   up: 'atk',   down: 'spAtk' },
-      { name: 'Bruto',       up: 'atk',   down: 'spd'   },
-      { name: 'Temerario',   up: 'atk',   down: 'def'   },
-      { name: 'Demagogo',    up: 'spAtk', down: 'atk'   },
-      { name: 'Iluminado',   up: 'spAtk', down: 'def'   },
-      { name: 'Dogmático',   up: 'spAtk', down: 'spd'   },
-      { name: 'Paranoico',   up: 'def',   down: 'atk'   },
-      { name: 'Hermético',   up: 'def',   down: 'spAtk' },
-      { name: 'Bunkerizado', up: 'def',   down: 'spd'   },
-      { name: 'Impulsivo',   up: 'spd',   down: 'def'   },
-      { name: 'Agitador',    up: 'spd',   down: 'atk'   },
-      { name: 'Pragmático',  up: null,    down: null    }
+      { name: 'Belicista', up: 'atk', down: 'spAtk' }, { name: 'Bruto', up: 'atk', down: 'spd' },
+      { name: 'Temerario', up: 'atk', down: 'def' }, { name: 'Demagogo', up: 'spAtk', down: 'atk' },
+      { name: 'Iluminado', up: 'spAtk', down: 'def' }, { name: 'Dogmático', up: 'spAtk', down: 'spd' },
+      { name: 'Paranoico', up: 'def', down: 'atk' }, { name: 'Hermético', up: 'def', down: 'spAtk' },
+      { name: 'Bunkerizado', up: 'def', down: 'spd' }, { name: 'Impulsivo', up: 'spd', down: 'def' },
+      { name: 'Agitador', up: 'spd', down: 'atk' }, { name: 'Pragmático', up: null, down: null }
     ];
 
     const MEALS = [
-      { id: 'ration',  name: 'Ración Básica',      cost: 0,   expPct: 0.25, hunger: 30, energy: 0  },
-      { id: 'coffee',  name: 'Café / Mate',        cost: 40,  expPct: 0.30, hunger: 10, energy: 30 },
-      { id: 'typical', name: 'Comida Típica',      cost: 120, expPct: 0.40, hunger: 45, energy: 10 },
+      { id: 'ration', name: 'Ración Básica', cost: 0, expPct: 0.25, hunger: 30, energy: 0 },
+      { id: 'coffee', name: 'Café / Mate', cost: 40, expPct: 0.30, hunger: 10, energy: 30 },
+      { id: 'typical', name: 'Comida Típica', cost: 120, expPct: 0.40, hunger: 45, energy: 10 },
       { id: 'banquet', name: 'Banquete de Estado', cost: 300, expPct: 0.50, hunger: 60, energy: 20 }
     ];
 
     const GYMS = [
-      { tier: 1, recLvl: 4,  right: 'Plaza del Botellón',      left: 'Peña de Bar de Barrio',     exp: 60,  coins: 40  },
-      { tier: 2, recLvl: 10, right: 'Mercadillo de Pulseras',  left: 'Club de Golf Privado',      exp: 110, coins: 75  },
-      { tier: 3, recLvl: 16, right: 'Asamblea de Facultad',    left: 'Tertulia de Sobremesa',     exp: 170, coins: 120 },
-      { tier: 4, recLvl: 22, right: 'Centro Social Okupado',   left: 'Desfile de Nostálgicos',    exp: 240, coins: 175 },
-      { tier: 5, recLvl: 28, right: 'Batucada Interminable',   left: 'Logia de Ultraderecha',     exp: 320, coins: 240 },
-      { tier: 6, recLvl: 34, right: 'Festival Indie Verano',   left: 'Mansión del Terrateniente', exp: 420, coins: 320 },
-      { tier: 7, recLvl: 40, right: 'Gran Acampada en Sol',    left: 'Cuartel del Alto Mando',    exp: 550, coins: 420 },
-      { tier: 8, recLvl: 46, right: 'Comuna Hippie Suprema',   left: 'Búnker del Caudillo Rival', exp: 720, coins: 550 }
+      { tier: 1, recLvl: 4, right: 'Plaza del Botellón', left: 'Peña de Bar de Barrio', exp: 60, coins: 40 },
+      { tier: 2, recLvl: 10, right: 'Mercadillo de Pulseras', left: 'Club de Golf Privado', exp: 110, coins: 75 },
+      { tier: 3, recLvl: 16, right: 'Asamblea de Facultad', left: 'Tertulia de Sobremesa', exp: 170, coins: 120 },
+      { tier: 4, recLvl: 22, right: 'Centro Social Okupado', left: 'Desfile de Nostálgicos', exp: 240, coins: 175 },
+      { tier: 5, recLvl: 28, right: 'Batucada Interminable', left: 'Logia de Ultraderecha', exp: 320, coins: 240 },
+      { tier: 6, recLvl: 34, right: 'Festival Indie Verano', left: 'Mansión del Terrateniente', exp: 420, coins: 320 },
+      { tier: 7, recLvl: 40, right: 'Gran Acampada en Sol', left: 'Cuartel del Alto Mando', exp: 550, coins: 420 },
+      { tier: 8, recLvl: 46, right: 'Comuna Hippie Suprema', left: 'Búnker del Caudillo Rival', exp: 720, coins: 550 }
     ];
 
-    const LIMITS = {
-      maxLevel: 50,
-      trainings: 5,
-      meals: 5,
-      cooldownMs: 10 * 60 * 1000,
-      gymTickets: 3,
-      gymRepeats: 2,
-      sleepEnergyPerMin: 3
-    };
-
+    const LIMITS = { maxLevel: 50, trainings: 5, meals: 5, cooldownMs: 10 * 60 * 1000, gymTickets: 3, gymRepeats: 2, sleepEnergyPerMin: 3 };
     const SAVE_KEY = 'tyrants_save_v1';
+
+    // ==================== SUPABASE NUBE ====================
+    const SUPABASE_URL = 'https://nmfzarxnmyignqsodhib.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_FGGgNuOETfrITa5dZF9J8g_WKDhOta1';
+    const sb = (SUPABASE_URL.startsWith('http') && window.supabase)
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    let cloudUser = null;
+    let cloudSyncing = false;
+    let cloudStatus = 'Local';
+
+    function updateCloudBadge() {
+      const btn = document.getElementById('ui-cloud-btn');
+      if (!btn) return;
+      if (!cloudUser) {
+        btn.textContent = '☁️ Cuenta';
+        btn.classList.remove('synced');
+      } else {
+        const nick = (cloudUser.email || 'Cuenta').split('@')[0];
+        btn.textContent = cloudSyncing ? '⏳ Sync' : `☁️ ${nick}`;
+        btn.classList.add('synced');
+      }
+    }
+
+    async function syncCloud(mode = 'push') {
+      if (!sb || !cloudUser || cloudSyncing) return;
+      cloudSyncing = true;
+      updateCloudBadge();
+      try {
+        const { data, error } = await sb
+          .from('tyrants_saves')
+          .select('state, nickname')
+          .eq('user_id', cloudUser.id)
+          .maybeSingle();
+        if (error) throw error;
+
+        if (mode === 'pull' && data?.state) {
+          state = { ...defaultState(), ...data.state };
+          state.active = ensureUnitFields(state.active);
+          state.aposento = (state.aposento || []).map(ensureUnitFields);
+          if (!state.arenaStats) state.arenaStats = { wins: 0, losses: 0 };
+          localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+          cloudStatus = 'Sincronizado';
+          toast('☁️ Partida descargada desde la nube.');
+          render();
+          return;
+        }
+
+        if (mode === 'login-smart' && data?.state) {
+          state = { ...defaultState(), ...data.state };
+          state.active = ensureUnitFields(state.active);
+          state.aposento = (state.aposento || []).map(ensureUnitFields);
+          if (!state.arenaStats) state.arenaStats = { wins: 0, losses: 0 };
+          localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+          cloudStatus = 'Sincronizado';
+          toast('☁️ Partida cargada desde tu cuenta.');
+          render();
+          return;
+        }
+
+        const payload = {
+          user_id: cloudUser.id,
+          nickname: (cloudUser.email || 'Tirano').split('@')[0],
+          state,
+          wins: state.arenaStats?.wins || 0,
+          losses: state.arenaStats?.losses || 0,
+          aposento_count: (state.aposento || []).length,
+          updated_at: new Date().toISOString()
+        };
+        const { error: upErr } = await sb.from('tyrants_saves').upsert(payload, { onConflict: 'user_id' });
+        if (upErr) throw upErr;
+        cloudStatus = 'Sincronizado';
+        if (mode === 'manual-push') toast('☁️ Partida guardada en la nube.');
+      } catch (e) {
+        cloudStatus = 'Error sync';
+        if (mode === 'manual-push') toast('⚠️ No se pudo guardar en la nube.');
+      } finally {
+        cloudSyncing = false;
+        updateCloudBadge();
+      }
+    }
+
+    async function authSubmit(isRegister) {
+      if (!sb) return toast('Supabase no inicializado.');
+      const email = document.getElementById('auth-email')?.value.trim();
+      const password = document.getElementById('auth-pass')?.value;
+      if (!email || !password) return toast('Introduce correo y contraseña.');
+
+      const res = isRegister
+        ? await sb.auth.signUp({ email, password })
+        : await sb.auth.signInWithPassword({ email, password });
+
+      if (res.error) return toast('❌ ' + res.error.message);
+      cloudUser = res.data.user || res.data.session?.user || null;
+      if (cloudUser) {
+        await syncCloud(isRegister ? 'push' : 'login-smart');
+        closeModal();
+        render();
+      } else {
+        toast('📧 Revisa tu correo para confirmar la cuenta.');
+      }
+    }
+
+    async function authSignOut() {
+      if (!sb) return;
+      await sb.auth.signOut();
+      cloudUser = null;
+      cloudStatus = 'Local';
+      closeModal();
+      updateCloudBadge();
+      toast('Sesión cerrada.');
+    }
+
+    function openAccountModal() {
+      const html = !cloudUser ? `
+        <div class="modal-header">
+          <h3>☁️ Cuenta y Nube</h3>
+          <button style="padding:4px 10px;" onclick="closeModal()">✕</button>
+        </div>
+        <p style="font-size:0.78rem;color:var(--muted);margin:0 0 10px;">
+          Inicia sesión o regístrate para guardar tu partida y El Aposento en Supabase.
+        </p>
+        <div class="form-field">
+          <label>Correo electrónico</label>
+          <input id="auth-email" type="email" placeholder="tu@correo.com" />
+        </div>
+        <div class="form-field">
+          <label>Contraseña</label>
+          <input id="auth-pass" type="password" placeholder="Mínimo 6 caracteres" />
+        </div>
+        <div class="grid-2">
+          <button class="btn-blue" onclick="authSubmit(false)">Entrar</button>
+          <button class="btn-gold" onclick="authSubmit(true)">Registrarse</button>
+        </div>
+      ` : `
+        <div class="modal-header">
+          <h3>☁️ Cuenta conectada</h3>
+          <button style="padding:4px 10px;" onclick="closeModal()">✕</button>
+        </div>
+        <p style="font-size:0.82rem;margin:0 0 6px;">Usuario: <strong>${cloudUser.email}</strong></p>
+        <p style="font-size:0.76rem;color:var(--muted);margin:0 0 12px;">Estado: <strong>${cloudStatus}</strong></p>
+        <div class="grid-2" style="margin-bottom:8px;">
+          <button class="btn-gold" onclick="syncCloud('manual-push')">⬆️ Subir partida</button>
+          <button class="btn-blue" onclick="syncCloud('pull')">⬇️ Bajar nube</button>
+        </div>
+        <button class="btn-red" style="width:100%;" onclick="authSignOut()">Cerrar sesión</button>
+      `;
+      document.getElementById('modal-content').innerHTML = html;
+      document.getElementById('modal').classList.add('open');
+    }
+
+    // ==================== ESTADO Y JUEGO ====================
     let currentTab = 'raise';
     let selectedTeamUids = [];
     let battle = null;
@@ -785,6 +824,7 @@
 
     function saveState() {
       localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      if (sb && cloudUser) syncCloud('push');
     }
 
     function checkDailyReset() {
@@ -804,12 +844,8 @@
       if (lvl >= 6)  return 2;
       return 1;
     }
-    function stageTitle(stage) {
-      return ['', 'Bebé', 'Niño', 'Adolescente', 'Joven', 'Líder Supremo'][stage];
-    }
-    function spriteUrl(id, lvl) {
-      return `sprites/${id}_${stageForLevel(lvl)}.png`;
-    }
+    function stageTitle(stage) { return ['', 'Bebé', 'Niño', 'Adolescente', 'Joven', 'Líder Supremo'][stage]; }
+    function spriteUrl(id, lvl) { return `sprites/${id}_${stageForLevel(lvl)}.png`; }
 
     function calcStats(unit) {
       ensureUnitFields(unit);
@@ -859,11 +895,8 @@
       }
       if (unit.level >= LIMITS.maxLevel) unit.exp = 0;
       const newStage = stageForLevel(unit.level);
-      if (newStage > prevStage) {
-        toast(`🔥 ¡EVOLUCIÓN! Ahora es Etapa ${newStage} (${stageTitle(newStage)})`);
-      } else if (leveled > 0) {
-        toast(`⬆️ ¡Subió a Nivel ${unit.level}!`);
-      }
+      if (newStage > prevStage) toast(`🔥 ¡EVOLUCIÓN! Ahora es Etapa ${newStage} (${stageTitle(newStage)})`);
+      else if (leveled > 0) toast(`⬆️ ¡Subió a Nivel ${unit.level}!`);
       if (leveled > 0) syncMovesForUnit(unit, false);
     }
 
@@ -970,9 +1003,7 @@
     function sendToAposento() {
       const a = state.active;
       if (!a) return;
-      if (a.level < LIMITS.maxLevel) {
-        return toast(`🔒 Solo puedes jubilarlo en El Aposento al llegar al Nivel ${LIMITS.maxLevel}.`);
-      }
+      if (a.level < LIMITS.maxLevel) return toast(`🔒 Solo puedes jubilarlo en El Aposento al llegar al Nivel ${LIMITS.maxLevel}.`);
       state.aposento.push(a);
       state.active = null;
       saveState();
@@ -1033,15 +1064,12 @@
       render();
     }
 
-    // ==================== MODALES DE MOVIMIENTOS ====================
     function findUnitByUid(uid) {
       if (state.active && state.active.uid === uid) return state.active;
       return state.aposento.find(u => u.uid === uid) || null;
     }
 
-    function catLabel(cat) {
-      return cat === 'fis' ? 'Físico' : (cat === 'esp' ? 'Especial' : 'Estado');
-    }
+    function catLabel(cat) { return cat === 'fis' ? 'Físico' : (cat === 'esp' ? 'Especial' : 'Estado'); }
 
     function openMoveSelector(uid) {
       const u = ensureUnitFields(findUnitByUid(uid));
@@ -1131,11 +1159,9 @@
       document.getElementById('modal').classList.add('open');
     }
 
-    function closeModal() {
-      document.getElementById('modal').classList.remove('open');
-    }
+    function closeModal() { document.getElementById('modal').classList.remove('open'); }
 
-    // ==================== MOTOR DE COMBATE ARENA 3 VS 3 ====================
+    // ==================== ARENA 3 VS 3 ====================
     function getTeamSynergy(units) {
       const bandos = units.map(u => LEADERS.find(l => l.id === u.leaderId).bando);
       if (bandos.every(b => b === 'right')) return { name: 'Bloque de Derecha', stat: 'def', mult: 1.10, desc: '+10% Búnker' };
@@ -1147,32 +1173,13 @@
       ensureUnitFields(rawUnit);
       const tpl = LEADERS.find(l => l.id === rawUnit.leaderId);
       const baseStats = calcStats(rawUnit);
-      if (synergy && baseStats[synergy.stat]) {
-        baseStats[synergy.stat] = Math.round(baseStats[synergy.stat] * synergy.mult);
-      }
+      if (synergy && baseStats[synergy.stat]) baseStats[synergy.stat] = Math.round(baseStats[synergy.stat] * synergy.mult);
       const moves = rawUnit.equippedMoves.map(mid => ({ id: mid, pp: MOVES[mid].pp, maxPp: MOVES[mid].pp }));
       return {
-        leaderId: rawUnit.leaderId,
-        name: tpl.name,
-        bando: tpl.bando,
-        level: rawUnit.level,
-        passive: tpl.passive,
-        maxHp: baseStats.hp,
-        hp: baseStats.hp,
-        stats: baseStats,
-        stages: { atk: 0, def: 0, spAtk: 0, spd: 0 },
-        moves,
-        sleepTurns: 0,
-        confuseTurns: 0,
-        desgaste: false,
-        noCritTurns: 0,
-        shield: false,
-        endure: false,
-        lastMoveId: null,
-        hasEntered: false,
-        mandatoUsed: false,
-        incombustibleUsed: false,
-        stalinProcThisTurn: false
+        leaderId: rawUnit.leaderId, name: tpl.name, bando: tpl.bando, level: rawUnit.level, passive: tpl.passive,
+        maxHp: baseStats.hp, hp: baseStats.hp, stats: baseStats, stages: { atk: 0, def: 0, spAtk: 0, spd: 0 },
+        moves, sleepTurns: 0, confuseTurns: 0, desgaste: false, noCritTurns: 0, shield: false, endure: false,
+        lastMoveId: null, hasEntered: false, mandatoUsed: false, incombustibleUsed: false, stalinProcThisTurn: false
       };
     }
 
@@ -1181,15 +1188,9 @@
       return shuffled.map((tpl, i) => {
         const p = PERSONALITIES[Math.floor(Math.random() * PERSONALITIES.length)];
         const learned = tpl.learnset.map(x => x[1]);
-        const equipped = learned.slice(-4);
         return {
-          uid: 'bot_' + Date.now() + '_' + i,
-          leaderId: tpl.id,
-          level: 50,
-          personality: p,
-          bonusStats: { hp: 2, atk: 2, def: 2, spAtk: 2, spd: 2 },
-          learnedMoves: learned,
-          equippedMoves: equipped
+          uid: 'bot_' + Date.now() + '_' + i, leaderId: tpl.id, level: 50, personality: p,
+          bonusStats: { hp: 2, atk: 2, def: 2, spAtk: 2, spd: 2 }, learnedMoves: learned, equippedMoves: learned.slice(-4)
         };
       });
     }
@@ -1206,9 +1207,8 @@
 
     function startArenaBattle(useQuickBots = false) {
       let playerRaw;
-      if (useQuickBots) {
-        playerRaw = generateRandomBotTeam();
-      } else {
+      if (useQuickBots) playerRaw = generateRandomBotTeam();
+      else {
         if (selectedTeamUids.length !== 3) return toast('Selecciona exactamente 3 tiranos de El Aposento.');
         playerRaw = selectedTeamUids.map(uid => state.aposento.find(u => u.uid === uid)).filter(Boolean);
         if (playerRaw.length !== 3) return toast('Equipo incompleto.');
@@ -1218,18 +1218,11 @@
       const eSyn = getTeamSynergy(enemyRaw);
 
       battle = {
-        pTeam: playerRaw.map(u => makeBattleUnit(u, pSyn)),
-        eTeam: enemyRaw.map(u => makeBattleUnit(u, eSyn)),
-        pSyn,
-        eSyn,
-        pIdx: 0,
-        eIdx: 0,
+        pTeam: playerRaw.map(u => makeBattleUnit(u, pSyn)), eTeam: enemyRaw.map(u => makeBattleUnit(u, eSyn)),
+        pSyn, eSyn, pIdx: 0, eIdx: 0,
         lastAction: `⚔️ ¡Combate iniciado! Tu sinergia: ${pSyn.name} (${pSyn.desc}).`,
-        mustSwitch: false,
-        over: false,
-        winner: null
+        mustSwitch: false, over: false, winner: null
       };
-
       const entryMsgs = [];
       onUnitEnter(battle.pTeam[0], battle.eTeam[0], entryMsgs);
       onUnitEnter(battle.eTeam[0], battle.pTeam[0], entryMsgs);
@@ -1244,15 +1237,11 @@
 
     function effStat(u, key) {
       let val = u.stats[key] * stageMult(u.stages[key] || 0);
-      if (u.leaderId === 'hitler' && u.hp / u.maxHp < 0.35 && (key === 'atk' || key === 'spAtk')) {
-        val *= 1.25;
-      }
+      if (u.leaderId === 'hitler' && u.hp / u.maxHp < 0.35 && (key === 'atk' || key === 'spAtk')) val *= 1.25;
       return val;
     }
 
-    function modStage(u, stat, delta) {
-      u.stages[stat] = Math.max(-4, Math.min(4, (u.stages[stat] || 0) + delta));
-    }
+    function modStage(u, stat, delta) { u.stages[stat] = Math.max(-4, Math.min(4, (u.stages[stat] || 0) + delta)); }
 
     function onUnitEnter(unit, opp, msgs) {
       const first = !unit.hasEntered;
@@ -1284,18 +1273,9 @@
         msgs.push(`🛡️ Incombustible: ${target.name} anuló el estado alterado.`);
         return false;
       }
-      if (type === 'sleep' && target.sleepTurns === 0) {
-        target.sleepTurns = Math.random() < 0.5 ? 1 : 2;
-        return true;
-      }
-      if (type === 'confuse' && target.confuseTurns === 0) {
-        target.confuseTurns = Math.random() < 0.5 ? 2 : 3;
-        return true;
-      }
-      if (type === 'desgaste' && !target.desgaste) {
-        target.desgaste = true;
-        return true;
-      }
+      if (type === 'sleep' && target.sleepTurns === 0) { target.sleepTurns = Math.random() < 0.5 ? 1 : 2; return true; }
+      if (type === 'confuse' && target.confuseTurns === 0) { target.confuseTurns = Math.random() < 0.5 ? 2 : 3; return true; }
+      if (type === 'desgaste' && !target.desgaste) { target.desgaste = true; return true; }
       return false;
     }
 
@@ -1319,10 +1299,7 @@
         dmg *= critMult;
       }
       if (def.shield) dmg *= 0.5;
-      if (def.leaderId === 'hirohito' && !def.mandatoUsed) {
-        def.mandatoUsed = true;
-        dmg *= 0.7;
-      }
+      if (def.leaderId === 'hirohito' && !def.mandatoUsed) { def.mandatoUsed = true; dmg *= 0.7; }
       return { dmg: Math.max(1, Math.round(dmg)), isCrit };
     }
 
@@ -1330,16 +1307,11 @@
       const m = MOVES[moveSlot.id];
       const notes = [];
 
-      // Dormido (1-2 turnos, despierta al 3º)
       if (att.sleepTurns > 0) {
         att.sleepTurns--;
-        if (att.sleepTurns > 0) {
-          return `💤 ${att.name} sigue dormido y no puede actuar.`;
-        }
+        if (att.sleepTurns > 0) return `💤 ${att.name} sigue dormido y no puede actuar.`;
         notes.push(`${att.name} se despertó.`);
       }
-
-      // Confundido (2-3 turnos, 33% autodaño)
       if (att.confuseTurns > 0) {
         att.confuseTurns--;
         if (Math.random() < 0.33) {
@@ -1351,137 +1323,81 @@
 
       if (moveSlot.pp <= 0) return `❌ ${att.name} no tiene PP para ${m.name}.`;
       moveSlot.pp--;
-
       const prevMove = att.lastMoveId;
       att.lastMoveId = m.id;
 
-      // Movimientos de Estado
       if (m.cat === 'est') {
-        if (m.id === 'desfile') {
-          modStage(att, 'atk', 1); modStage(att, 'def', 1);
-          return `🎖️ ${att.name} usó ${m.name}: +1 Puño y +1 Búnker.`;
-        }
-        if (m.id === 'propaganda') {
-          modStage(att, 'spAtk', 1); modStage(att, 'spd', 1);
-          return `📢 ${att.name} usó ${m.name}: +1 Oratoria y +1 Golpe.`;
-        }
-        if (m.id === 'censura') {
-          att.shield = true;
-          return `🛡️ ${att.name} activó Censura Previa (-50% daño este turno).`;
-        }
-        if (m.id === 'pantano') {
-          const heal = Math.round(att.maxHp * 0.35);
-          att.hp = Math.min(att.maxHp, att.hp + heal);
-          return `💧 ${att.name} inauguró un pantano y recuperó +${heal} PS.`;
-        }
+        if (m.id === 'desfile') { modStage(att, 'atk', 1); modStage(att, 'def', 1); return `🎖️ ${att.name} usó ${m.name}: +1 Puño y +1 Búnker.`; }
+        if (m.id === 'propaganda') { modStage(att, 'spAtk', 1); modStage(att, 'spd', 1); return `📢 ${att.name} usó ${m.name}: +1 Oratoria y +1 Golpe.`; }
+        if (m.id === 'censura') { att.shield = true; return `🛡️ ${att.name} activó Censura Previa (-50% daño este turno).`; }
+        if (m.id === 'pantano') { const heal = Math.round(att.maxHp * 0.35); att.hp = Math.min(att.maxHp, att.hp + heal); return `💧 ${att.name} inauguró un pantano y recuperó +${heal} PS.`; }
         if (m.id === 'toque_queda') {
           if (applyStatus(def, 'sleep', notes)) return `🌙 ${att.name} impuso Toque de Queda: ¡${def.name} se durmió!`;
           modStage(def, 'spd', -1);
           return `🌙 ${att.name} usó Toque de Queda: bajó -1 Golpe de Mano a ${def.name}.`;
         }
-        if (m.id === 'guerra_nerv') {
-          applyStatus(def, 'desgaste', notes);
-          applyStatus(def, 'confuse', notes);
-          return `🧠 ${att.name} lanzó Guerra de Nervios sobre ${def.name} (Desgaste/Confusión).`;
-        }
+        if (m.id === 'guerra_nerv') { applyStatus(def, 'desgaste', notes); applyStatus(def, 'confuse', notes); return `🧠 ${att.name} lanzó Guerra de Nervios sobre ${def.name}.`; }
         if (m.id === 'sig_franco') {
-          if (prevMove === 'sig_franco' && Math.random() < 0.5) {
-            return `❌ ${att.name} intentó repetir El Generalísimo Aguanta y falló.`;
-          }
+          if (prevMove === 'sig_franco' && Math.random() < 0.5) return `❌ ${att.name} intentó repetir El Generalísimo Aguanta y falló.`;
           att.endure = true;
-          return `🏰 ${att.name} se atrinchera con El Generalísimo Aguanta (aguantará con 1 PS).`;
+          return `🏰 ${att.name} se atrinchera con El Generalísimo Aguanta.`;
         }
         if (m.id === 'sig_mussolini') {
-          const tmp = { ...att.stages };
-          att.stages = { ...def.stages };
-          def.stages = tmp;
-          return `🎭 ${att.name} usó Cambio de Chaqueta e intercambió las mejoras con ${def.name}.`;
+          const tmp = { ...att.stages }; att.stages = { ...def.stages }; def.stages = tmp;
+          return `🎭 ${att.name} usó Cambio de Chaqueta e intercambió mejoras con ${def.name}.`;
         }
         if (m.id === 'sig_fidel') {
           const heal = Math.round(att.maxHp * 0.38);
           att.hp = Math.min(att.maxHp, att.hp + heal);
-          att.sleepTurns = 0; att.confuseTurns = 0; att.desgaste = false;
-          att.noCritTurns = 2;
-          return `🏝️ ${att.name} usó Bunkerazo Caribeño: +${heal} PS, curó estados y bloquea críticos.`;
+          att.sleepTurns = 0; att.confuseTurns = 0; att.desgaste = false; att.noCritTurns = 2;
+          return `🏝️ ${att.name} usó Bunkerazo Caribeño: +${heal} PS y curó estados.`;
         }
       }
 
-      // Movimientos Ofensivos
       let customPow = m.pow;
-      if (m.id === 'sig_hitler') {
-        const missingRatio = 1 - (att.hp / att.maxHp);
-        customPow = Math.min(135, Math.round(70 + missingRatio * 75));
-      }
+      if (m.id === 'sig_hitler') customPow = Math.min(135, Math.round(70 + (1 - att.hp / att.maxHp) * 75));
       if (m.id === 'sig_stalin') {
         let removed = 0;
-        for (const k of ['atk', 'def', 'spAtk', 'spd']) {
-          if (def.stages[k] > 0) { removed += def.stages[k]; def.stages[k] = 0; }
-        }
+        for (const k of ['atk', 'def', 'spAtk', 'spd']) { if (def.stages[k] > 0) { removed += def.stages[k]; def.stages[k] = 0; } }
         def.shield = false;
         customPow = Math.min(145, 65 + removed * 20);
       }
 
-      let totalDmg = 0;
-      let anyCrit = false;
+      let totalDmg = 0, anyCrit = false;
       const hits = m.id === 'sig_mao' ? (2 + Math.floor(Math.random() * 4)) : 1;
-
       for (let h = 0; h < hits; h++) {
         if (def.hp <= 0) break;
         const res = calcDamage(att, def, m, customPow);
         if (res.isCrit) anyCrit = true;
-        let applied = res.dmg;
-        if (def.endure && def.hp - applied <= 0) {
-          applied = Math.max(0, def.hp - 1);
-          def.hp = 1;
-          def.endure = false;
+        if (def.endure && def.hp - res.dmg <= 0) {
+          def.hp = 1; def.endure = false;
           const counter = Math.round(att.maxHp * 0.22);
           att.hp = Math.max(0, att.hp - counter);
           notes.push(`¡${def.name} aguantó con 1 PS y contraatacó (-${counter} PS)!`);
         } else {
-          def.hp = Math.max(0, def.hp - applied);
+          def.hp = Math.max(0, def.hp - res.dmg);
         }
-        totalDmg += applied;
+        totalDmg += res.dmg;
       }
 
-      // Efectos secundarios
       if (m.cat === 'fis' && def.hp > 0) {
-        if (att.leaderId === 'pinochet' && Math.random() < 0.15) {
-          modStage(def, 'def', -1);
-          notes.push('Mano Dura bajó -1 Búnker.');
-        }
-        if (def.leaderId === 'stalin' && !def.stalinProcThisTurn) {
-          def.stalinProcThisTurn = true;
-          modStage(att, 'spd', -1);
-          notes.push('Acero de Invierno bajó -1 Golpe.');
-        }
+        if (att.leaderId === 'pinochet' && Math.random() < 0.15) { modStage(def, 'def', -1); notes.push('Mano Dura bajó -1 Búnker.'); }
+        if (def.leaderId === 'stalin' && !def.stalinProcThisTurn) { def.stalinProcThisTurn = true; modStage(att, 'spd', -1); notes.push('Acero de Invierno bajó -1 Golpe.'); }
       }
       if (m.id === 'sabotaje' && def.hp > 0 && Math.random() < 0.30) modStage(def, 'def', -1);
       if (m.id === 'discurso_mar' && def.hp > 0 && Math.random() < 0.30) applyStatus(def, 'sleep', notes);
       if (m.id === 'ofensiva_tot') modStage(att, 'def', -1);
-      if (m.id === 'sig_hitler' && Math.random() < 0.30) {
-        applyStatus(att, 'confuse', notes);
-        notes.push(`${att.name} se confundió.`);
-      }
-      if (m.id === 'sig_hirohito') {
-        const recoil = Math.round(att.maxHp * 0.30);
-        att.hp = Math.max(0, att.hp - recoil);
-        notes.push(`Retroceso -${recoil} PS.`);
-      }
+      if (m.id === 'sig_hitler' && Math.random() < 0.30) { applyStatus(att, 'confuse', notes); notes.push(`${att.name} se confundió.`); }
+      if (m.id === 'sig_hirohito') { const recoil = Math.round(att.maxHp * 0.30); att.hp = Math.max(0, att.hp - recoil); notes.push(`Retroceso -${recoil} PS.`); }
       if (m.id === 'sig_lenin' && def.hp > 0) {
         for (const k of ['atk', 'def', 'spAtk', 'spd']) {
-          if (def.stages[k] > 0) {
-            modStage(att, k, def.stages[k]);
-            def.stages[k] = 0;
-            notes.push(`Robó mejora de ${STAT_META.find(s=>s.key===k).short}.`);
-            break;
-          }
+          if (def.stages[k] > 0) { modStage(att, k, def.stages[k]); def.stages[k] = 0; notes.push(`Robó mejora de ${STAT_META.find(s=>s.key===k).short}.`); break; }
         }
         applyStatus(def, 'desgaste', notes);
       }
       if (m.id === 'sig_pinochet' && def.hp > 0) {
-        if (def.leaderId === 'franco') {
-          notes.push('Inmovilismo impidió el cambio.');
-        } else {
+        if (def.leaderId === 'franco') notes.push('Inmovilismo impidió el cambio.');
+        else {
           const aliveIdx = defTeam.map((u, i) => u.hp > 0 && u !== def ? i : -1).filter(i => i >= 0);
           if (aliveIdx.length > 0) {
             const nextI = aliveIdx[Math.floor(Math.random() * aliveIdx.length)];
@@ -1497,15 +1413,12 @@
         notes.push(`Marea Roja curó +${heal} PS.`);
       }
 
-      const critTxt = anyCrit ? ' ¡CRÍTICO!' : '';
-      const hitTxt = hits > 1 ? ` (${hits} golpes)` : '';
-      return `⚔️ ${att.name} usó ${m.name}${hitTxt} → -${totalDmg} PS a ${def.name}.${critTxt} ${notes.join(' ')}`.trim();
+      return `⚔️ ${att.name} usó ${m.name}${hits > 1 ? ` (${hits} golpes)` : ''} → -${totalDmg} PS a ${def.name}.${anyCrit ? ' ¡CRÍTICO!' : ''} ${notes.join(' ')}`.trim();
     }
 
     function chooseEnemyMove(eUnit) {
       const usable = eUnit.moves.filter(m => m.pp > 0);
-      if (!usable.length) return eUnit.moves[0];
-      return usable[Math.floor(Math.random() * usable.length)];
+      return usable.length ? usable[Math.floor(Math.random() * usable.length)] : eUnit.moves[0];
     }
 
     function playerTurn(actionType, idx) {
@@ -1513,22 +1426,17 @@
       const pUnit = battle.pTeam[battle.pIdx];
       const eUnit = battle.eTeam[battle.eIdx];
 
-      // Cambio obligatorio si cayó el activo
       if (battle.mustSwitch) {
         if (actionType !== 'switch' || battle.pTeam[idx].hp <= 0) return;
-        battle.pIdx = idx;
-        battle.mustSwitch = false;
+        battle.pIdx = idx; battle.mustSwitch = false;
         const msgs = [`🔄 ¡Sale ${battle.pTeam[idx].name} al combate!`];
         onUnitEnter(battle.pTeam[idx], eUnit, msgs);
         battle.lastAction = msgs[msgs.length - 1];
-        render();
-        return;
+        render(); return;
       }
 
-      // Reset por turno
       pUnit.shield = false; pUnit.endure = false; pUnit.stalinProcThisTurn = false;
       eUnit.shield = false; eUnit.endure = false; eUnit.stalinProcThisTurn = false;
-
       const eMoveSlot = chooseEnemyMove(eUnit);
       let lastMsg = '';
 
@@ -1536,32 +1444,28 @@
         if (idx === battle.pIdx || battle.pTeam[idx].hp <= 0) return;
         battle.pIdx = idx;
         const newP = battle.pTeam[idx];
-        const swMsgs = [`🔄 Cambiaste a ${newP.name}.`];
-        onUnitEnter(newP, eUnit, swMsgs);
+        const swMsgs = []; onUnitEnter(newP, eUnit, swMsgs);
         lastMsg = executeMove(eUnit, newP, eMoveSlot, battle.eTeam, battle.pTeam, false);
       } else {
         const pMoveSlot = pUnit.moves[idx];
         if (!pMoveSlot || pMoveSlot.pp <= 0) return toast('Sin PP en este movimiento.');
-        const pPrio = MOVES[pMoveSlot.id].prio || 0;
-        const ePrio = MOVES[eMoveSlot.id].prio || 0;
-        const pFirst = pPrio !== ePrio ? pPrio > ePrio : effStat(pUnit, 'spd') >= effStat(eUnit, 'spd');
+        const pFirst = (MOVES[pMoveSlot.id].prio || 0) !== (MOVES[eMoveSlot.id].prio || 0)
+          ? (MOVES[pMoveSlot.id].prio || 0) > (MOVES[eMoveSlot.id].prio || 0)
+          : effStat(pUnit, 'spd') >= effStat(eUnit, 'spd');
 
         if (pFirst) {
           lastMsg = executeMove(pUnit, battle.eTeam[battle.eIdx], pMoveSlot, battle.pTeam, battle.eTeam, true);
-          const curE = battle.eTeam[battle.eIdx];
-          if (curE.hp > 0 && battle.pTeam[battle.pIdx].hp > 0) {
-            lastMsg = executeMove(curE, battle.pTeam[battle.pIdx], eMoveSlot, battle.eTeam, battle.pTeam, false);
+          if (battle.eTeam[battle.eIdx].hp > 0 && battle.pTeam[battle.pIdx].hp > 0) {
+            lastMsg = executeMove(battle.eTeam[battle.eIdx], battle.pTeam[battle.pIdx], eMoveSlot, battle.eTeam, battle.pTeam, false);
           }
         } else {
           lastMsg = executeMove(eUnit, battle.pTeam[battle.pIdx], eMoveSlot, battle.eTeam, battle.pTeam, false);
-          const curP = battle.pTeam[battle.pIdx];
-          if (curP.hp > 0 && battle.eTeam[battle.eIdx].hp > 0) {
-            lastMsg = executeMove(curP, battle.eTeam[battle.eIdx], pMoveSlot, battle.pTeam, battle.eTeam, true);
+          if (battle.pTeam[battle.pIdx].hp > 0 && battle.eTeam[battle.eIdx].hp > 0) {
+            lastMsg = executeMove(battle.pTeam[battle.pIdx], battle.eTeam[battle.eIdx], pMoveSlot, battle.pTeam, battle.eTeam, true);
           }
         }
       }
 
-      // Fin de turno: Desgaste (10% PS máx.) y contadores
       for (const u of [battle.pTeam[battle.pIdx], battle.eTeam[battle.eIdx]]) {
         if (u.hp > 0) {
           if (u.noCritTurns > 0) u.noCritTurns--;
@@ -1573,34 +1477,24 @@
         }
       }
 
-      // Comprobar KOs y fin de combate
       const eAlive = battle.eTeam.findIndex(u => u.hp > 0);
       const pAlive = battle.pTeam.findIndex(u => u.hp > 0);
 
       if (eAlive === -1) {
-        battle.over = true;
-        battle.winner = 'player';
-        state.arenaStats.wins++;
-        state.coins += 150;
-        saveState();
+        battle.over = true; battle.winner = 'player';
+        state.arenaStats.wins++; state.coins += 150; saveState();
         battle.lastAction = `🏆 ¡VICTORIA! Has derrotado al escuadrón rival (+150 🪙).`;
-        render();
-        return;
+        render(); return;
       }
       if (pAlive === -1) {
-        battle.over = true;
-        battle.winner = 'enemy';
-        state.arenaStats.losses++;
-        saveState();
+        battle.over = true; battle.winner = 'enemy';
+        state.arenaStats.losses++; saveState();
         battle.lastAction = `💀 DERROTA... Tu escuadrón ha caído en la Arena.`;
-        render();
-        return;
+        render(); return;
       }
 
       if (battle.eTeam[battle.eIdx].hp <= 0) {
-        battle.eIdx = eAlive;
-        const m = [];
-        onUnitEnter(battle.eTeam[eAlive], battle.pTeam[battle.pIdx], m);
+        battle.eIdx = eAlive; const m = []; onUnitEnter(battle.eTeam[eAlive], battle.pTeam[battle.pIdx], m);
         lastMsg = `💥 ¡Rival derrotado! El enemigo saca a ${battle.eTeam[eAlive].name}.`;
       }
       if (battle.pTeam[battle.pIdx].hp <= 0) {
@@ -1612,25 +1506,18 @@
       render();
     }
 
-    function exitBattle() {
-      battle = null;
-      render();
-    }
+    function exitBattle() { battle = null; render(); }
 
-    // ==================== UI ====================
     let toastTimer;
     function toast(msg) {
       const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.style.display = 'block';
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.style.display = 'none', 2800);
+      el.textContent = msg; el.style.display = 'block';
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => el.style.display = 'none', 2800);
     }
 
     function fmtCd(until) {
       const s = Math.max(0, Math.ceil((until - Date.now()) / 1000));
-      if (s <= 0) return 'Listo';
-      return `${Math.floor(s / 60)}:${String(s % 60).padStart(2,'0')}`;
+      return s <= 0 ? 'Listo' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2,'0')}`;
     }
 
     function setTab(tab) {
@@ -1650,16 +1537,8 @@
               Selecciona <strong>Derecha</strong> o <strong>Izquierda</strong> para reclutar un tirano aleatorio y criarlo hasta el Nivel 50.
             </p>
             <div class="faction-grid">
-              <button class="faction-btn btn-blue" onclick="recruitRandom('right')">
-                <span class="f-icon">🔵</span>
-                <span class="f-title">Derecha</span>
-                <span class="f-sub">Tirano aleatorio</span>
-              </button>
-              <button class="faction-btn btn-red" onclick="recruitRandom('left')">
-                <span class="f-icon">🔴</span>
-                <span class="f-title">Izquierda</span>
-                <span class="f-sub">Tirano aleatorio</span>
-              </button>
+              <button class="faction-btn btn-blue" onclick="recruitRandom('right')"><span class="f-icon">🔵</span><span class="f-title">Derecha</span><span class="f-sub">Tirano aleatorio</span></button>
+              <button class="faction-btn btn-red" onclick="recruitRandom('left')"><span class="f-icon">🔴</span><span class="f-title">Izquierda</span><span class="f-sub">Tirano aleatorio</span></button>
             </div>
           </div>
         `;
@@ -1678,99 +1557,49 @@
       return `
         <div class="card">
           <div class="stage">
-            <span class="stage-badge ${tpl.bando === 'right' ? 'bando-right' : 'bando-left'}">
-              ${tpl.bando === 'right' ? 'Derecha' : 'Izquierda'} · ${stageTitle(stg)}
-            </span>
+            <span class="stage-badge ${tpl.bando === 'right' ? 'bando-right' : 'bando-left'}">${tpl.bando === 'right' ? 'Derecha' : 'Izquierda'} · ${stageTitle(stg)}</span>
             <span class="stage-lvl">Nv. ${a.level}/${LIMITS.maxLevel}</span>
             <img class="stage-sprite ${a.sleeping ? 'sleeping' : ''}" src="${spriteUrl(a.leaderId, a.level)}" alt="${tpl.name}" />
             ${a.sleeping ? '<div class="sleep-tag">💤 Durmiendo (+3%/min)</div>' : ''}
           </div>
-
           <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
-            <div>
-              <strong style="font-size:1.05rem;">${tpl.name}</strong>
-              <span style="font-size:0.78rem;color:var(--gold);margin-left:6px;">${a.personality.name}</span>
-            </div>
+            <div><strong style="font-size:1.05rem;">${tpl.name}</strong><span style="font-size:0.78rem;color:var(--gold);margin-left:6px;">${a.personality.name}</span></div>
             <button class="btn-dev" onclick="devSkipAll()">⚡ Saltar esperas / Día</button>
           </div>
-
-          <div class="passive-box">
-            <strong>Pasiva — ${tpl.passive.name}:</strong> ${tpl.passive.desc}
-          </div>
-
+          <div class="passive-box"><strong>Pasiva — ${tpl.passive.name}:</strong> ${tpl.passive.desc}</div>
           <div class="bars">
-            <div class="bar-row">
-              <span class="bar-label">EXP</span>
-              <div class="bar-track"><div class="bar-fill fill-exp" style="width:${expPct}%"></div></div>
-              <span class="bar-val">${canRetire ? 'MAX' : `${a.exp}/${needExp}`}</span>
-            </div>
-            <div class="bar-row">
-              <span class="bar-label">Hambre</span>
-              <div class="bar-track"><div class="bar-fill fill-hunger" style="width:${a.hunger}%"></div></div>
-              <span class="bar-val">${Math.round(a.hunger)}%</span>
-            </div>
-            <div class="bar-row">
-              <span class="bar-label">Energía</span>
-              <div class="bar-track"><div class="bar-fill fill-energy" style="width:${a.energy}%"></div></div>
-              <span class="bar-val">${Math.round(a.energy)}%</span>
-            </div>
+            <div class="bar-row"><span class="bar-label">EXP</span><div class="bar-track"><div class="bar-fill fill-exp" style="width:${expPct}%"></div></div><span class="bar-val">${canRetire ? 'MAX' : `${a.exp}/${needExp}`}</span></div>
+            <div class="bar-row"><span class="bar-label">Hambre</span><div class="bar-track"><div class="bar-fill fill-hunger" style="width:${a.hunger}%"></div></div><span class="bar-val">${Math.round(a.hunger)}%</span></div>
+            <div class="bar-row"><span class="bar-label">Energía</span><div class="bar-track"><div class="bar-fill fill-energy" style="width:${a.energy}%"></div></div><span class="bar-val">${Math.round(a.energy)}%</span></div>
           </div>
-
           <div class="stats-grid">
             ${STAT_META.map(s => {
               const cls = a.personality.up === s.key ? 'stat-up' : (a.personality.down === s.key ? 'stat-down' : '');
               const pts = (a.bonusStats[s.key] || 0) * (s.key === 'hp' ? 3 : 1);
-              return `
-                <div class="stat-box">
-                  ${s.short}
-                  <strong class="${cls}">${stats[s.key]}</strong>
-                  <span class="stat-bonus">${pts > 0 ? '+' + pts : '&nbsp;'}</span>
-                </div>
-              `;
+              return `<div class="stat-box">${s.short}<strong class="${cls}">${stats[s.key]}</strong><span class="stat-bonus">${pts > 0 ? '+' + pts : '&nbsp;'}</span></div>`;
             }).join('')}
           </div>
-
-          <button style="width:100%;margin-top:8px;" onclick="openMoveSelector('${a.uid}')">
-            📜 Movimientos (${a.equippedMoves.length}/4 equipados · ${a.learnedMoves.length} aprendidos)
-          </button>
+          <button style="width:100%;margin-top:8px;" onclick="openMoveSelector('${a.uid}')">📜 Movimientos (${a.equippedMoves.length}/4 equipados · ${a.learnedMoves.length} aprendidos)</button>
           <div class="equipped-chips">
-            ${a.equippedMoves.map(mid => {
-              const m = MOVES[mid];
-              return `<span class="chip ${m.sig ? 'sig' : ''}">${m.name}</span>`;
-            }).join('')}
+            ${a.equippedMoves.map(mid => `<span class="chip ${MOVES[mid].sig ? 'sig' : ''}">${MOVES[mid].name}</span>`).join('')}
           </div>
         </div>
 
         <div class="card">
-          <div class="subinfo">
-            <span>💪 Entrenamientos hoy: <strong>${state.daily.trainingsUsed}/${LIMITS.trainings}</strong></span>
-            <span>⏳ ${trainCd}</span>
-          </div>
-
+          <div class="subinfo"><span>💪 Entrenamientos hoy: <strong>${state.daily.trainingsUsed}/${LIMITS.trainings}</strong></span><span>⏳ ${trainCd}</span></div>
           <div class="grid-2" style="margin-bottom:6px;">
-            <button class="btn-gold" onclick="doTrain(null)" ${trainBlocked ? 'disabled' : ''}>
-              General (+110% EXP)
-            </button>
-            <button class="btn-blue" onclick="toggleSleep()">
-              ${a.sleeping ? '☀️ Despertar' : '💤 Dormir'}
-            </button>
+            <button class="btn-gold" onclick="doTrain(null)" ${trainBlocked ? 'disabled' : ''}>General (+110% EXP)</button>
+            <button class="btn-blue" onclick="toggleSleep()">${a.sleeping ? '☀️ Despertar' : '💤 Dormir'}</button>
           </div>
-
           <div class="hint">Entrenamiento enfocado (+100% EXP · cada 2 sesiones sube el stat):</div>
           <div class="focus-grid">
             ${STAT_META.map(s => `
               <button class="focus-btn" onclick="doTrain('${s.key}')" ${trainBlocked ? 'disabled' : ''}>
-                <span>${s.icon}</span>
-                <span>${s.short}</span>
-                <span class="focus-prog">${a.trainProgress[s.key] || 0}/2</span>
+                <span>${s.icon}</span><span>${s.short}</span><span class="focus-prog">${a.trainProgress[s.key] || 0}/2</span>
               </button>
             `).join('')}
           </div>
-
-          <div class="subinfo">
-            <span>🍽️ Comidas hoy: <strong>${state.daily.mealsUsed}/${LIMITS.meals}</strong></span>
-            <span>⏳ ${mealCd}</span>
-          </div>
+          <div class="subinfo"><span>🍽️ Comidas hoy: <strong>${state.daily.mealsUsed}/${LIMITS.meals}</strong></span><span>⏳ ${mealCd}</span></div>
           <div class="grid-2">
             ${MEALS.map(m => `
               <button onclick="doMeal('${m.id}')" ${a.sleeping || mealCd !== 'Listo' || state.daily.mealsUsed >= LIMITS.meals || state.coins < m.cost ? 'disabled' : ''}>
@@ -1778,7 +1607,6 @@
               </button>
             `).join('')}
           </div>
-
           <button style="width:100%;margin-top:10px;" class="${canRetire ? 'btn-gold' : ''}" onclick="sendToAposento()" ${canRetire ? '' : 'disabled'}>
             ${canRetire ? '🏛️ Jubilar en El Aposento (¡Nivel 50!)' : `🔒 Jubilar en El Aposento (Requiere Nv. ${LIMITS.maxLevel})`}
           </button>
@@ -1788,16 +1616,11 @@
 
     function renderGyms() {
       const a = ensureUnitFields(state.active);
-      const tpl = a ? LEADERS.find(l => l.id === a.leaderId) : null;
-      const bando = tpl ? tpl.bando : 'right';
-
+      const bando = a ? LEADERS.find(l => l.id === a.leaderId).bando : 'right';
       return `
         <div class="card">
           <h2>8 Gimnasios Instantáneos</h2>
-          <div class="subinfo">
-            <span>Tickets hoy: <strong>${state.daily.gymTicketsLeft}/${LIMITS.gymTickets}</strong></span>
-            <span>Máx. ${LIMITS.gymRepeats} repeticiones/gimnasio</span>
-          </div>
+          <div class="subinfo"><span>Tickets hoy: <strong>${state.daily.gymTicketsLeft}/${LIMITS.gymTickets}</strong></span><span>Máx. ${LIMITS.gymRepeats} repeticiones/gimnasio</span></div>
           ${!a ? '<p style="font-size:0.82rem;color:var(--muted);">Elige bando en Crianza para competir.</p>' : ''}
           ${GYMS.map(g => {
             const name = bando === 'right' ? g.right : g.left;
@@ -1806,13 +1629,8 @@
             const prob = a ? gymWinChance(a.level, g.recLvl) : 0;
             return `
               <div class="gym-item ${locked ? 'locked' : ''}">
-                <div>
-                  <div style="font-weight:800;font-size:0.88rem;">${locked ? '🔒 ' : ''}${g.tier}. ${name}</div>
-                  <div class="gym-meta">Nv. rec: ${g.recLvl} · +${g.exp} EXP · +${g.coins} 🪙 · Hoy: ${used}/${LIMITS.gymRepeats}</div>
-                </div>
-                <button class="btn-red" onclick="fightGym(${g.tier})" ${!a || locked || state.daily.gymTicketsLeft <= 0 || used >= LIMITS.gymRepeats ? 'disabled' : ''}>
-                  ${!a ? 'Luchar' : (locked ? '🔒' : prob + '%')}
-                </button>
+                <div><div style="font-weight:800;font-size:0.88rem;">${locked ? '🔒 ' : ''}${g.tier}. ${name}</div><div class="gym-meta">Nv. rec: ${g.recLvl} · +${g.exp} EXP · +${g.coins} 🪙 · Hoy: ${used}/${LIMITS.gymRepeats}</div></div>
+                <button class="btn-red" onclick="fightGym(${g.tier})" ${!a || locked || state.daily.gymTicketsLeft <= 0 || used >= LIMITS.gymRepeats ? 'disabled' : ''}>${!a ? 'Luchar' : (locked ? '🔒' : prob + '%')}</button>
               </div>
             `;
           }).join('')}
@@ -1824,9 +1642,7 @@
       return `
         <div class="card">
           <h2>El Aposento (${state.aposento.length})</h2>
-          <p style="font-size:0.8rem;color:var(--muted);margin:0 0 10px;">
-            Aquí se guardan sin límite todos los tiranos jubilados al Nivel 50. Puedes ajustar sus 4 movimientos equipados en cualquier momento.
-          </p>
+          <p style="font-size:0.8rem;color:var(--muted);margin:0 0 10px;">Aquí se guardan sin límite todos los tiranos jubilados al Nivel 50.</p>
           ${state.aposento.length === 0
             ? '<p style="text-align:center;color:var(--muted);padding:20px 0;">Todavía no has jubilado ningún tirano.</p>'
             : state.aposento.map(u => {
@@ -1843,15 +1659,8 @@
                         <div style="font-size:0.72rem;margin-top:3px;">PS ${s.hp} · Puño ${s.atk} · Búnker ${s.def} · Orat. ${s.spAtk} · Golpe ${s.spd}</div>
                       </div>
                     </div>
-                    <div class="equipped-chips">
-                      ${u.equippedMoves.map(mid => {
-                        const m = MOVES[mid];
-                        return `<span class="chip ${m.sig ? 'sig' : ''}">${m.name}</span>`;
-                      }).join('')}
-                    </div>
-                    <button style="width:100%;padding:6px;font-size:0.78rem;" onclick="openMoveSelector('${u.uid}')">
-                      📜 Cambiar 4 movimientos equipados
-                    </button>
+                    <div class="equipped-chips">${u.equippedMoves.map(mid => `<span class="chip ${MOVES[mid].sig ? 'sig' : ''}">${MOVES[mid].name}</span>`).join('')}</div>
+                    <button style="width:100%;padding:6px;font-size:0.78rem;" onclick="openMoveSelector('${u.uid}')">📜 Cambiar 4 movimientos equipados</button>
                   </div>
                 `;
               }).join('')
@@ -1888,138 +1697,57 @@
         return `
           <div class="card">
             <h2>Arena 3 vs 3</h2>
-            <div class="subinfo">
-              <span>Historial: <strong>${state.arenaStats.wins}V - ${state.arenaStats.losses}D</strong></span>
-              <span>Seleccionados: <strong>${selectedTeamUids.length}/3</strong></span>
-            </div>
-
-            <button class="btn-gold" style="width:100%;margin-bottom:10px;" onclick="startArenaBattle(true)">
-              ⚡ Combate Rápido de Prueba (3 vs 3 Aleatorio Nv. 50)
-            </button>
-
+            <div class="subinfo"><span>Historial: <strong>${state.arenaStats.wins}V - ${state.arenaStats.losses}D</strong></span><span>Seleccionados: <strong>${selectedTeamUids.length}/3</strong></span></div>
+            <button class="btn-gold" style="width:100%;margin-bottom:10px;" onclick="startArenaBattle(true)">⚡ Combate Rápido de Prueba (3 vs 3 Aleatorio Nv. 50)</button>
             <h3 style="margin:8px 0 6px;font-size:0.86rem;color:var(--gold);">O elige 3 tiranos de El Aposento:</h3>
             ${synPreview ? `<div class="passive-box" style="margin-bottom:8px;"><strong>Sinergia activa — ${synPreview.name}:</strong> ${synPreview.desc}</div>` : ''}
             ${state.aposento.length < 3
-              ? `<p style="font-size:0.8rem;color:var(--muted);">Tienes ${state.aposento.length}/3 tiranos jubilados en El Aposento. Jubila 3 al Nv. 50 para combatir con tu propio escuadrón.</p>`
+              ? `<p style="font-size:0.8rem;color:var(--muted);">Tienes ${state.aposento.length}/3 tiranos jubilados en El Aposento.</p>`
               : state.aposento.map(u => {
                   const tpl = LEADERS.find(l => l.id === u.leaderId);
                   const sel = selectedTeamUids.includes(u.uid);
                   return `
                     <div class="aposento-item ${sel ? 'selected' : ''}" style="cursor:pointer;" onclick="toggleSelectTeam('${u.uid}')">
-                      <div class="aposento-top">
-                        <img src="${spriteUrl(u.leaderId, u.level)}" alt="${tpl.name}" />
-                        <div style="flex:1;">
-                          <div style="font-weight:800;">${sel ? '✅ ' : ''}${tpl.name} <span style="color:var(--gold);font-size:0.78rem;">Nv.${u.level}</span></div>
-                          <div style="font-size:0.72rem;color:var(--muted);">${u.personality.name} · ${tpl.bando === 'right' ? 'Derecha' : 'Izquierda'} · ${tpl.passive.name}</div>
-                        </div>
-                      </div>
+                      <div class="aposento-top"><img src="${spriteUrl(u.leaderId, u.level)}" alt="${tpl.name}" /><div style="flex:1;"><div style="font-weight:800;">${sel ? '✅ ' : ''}${tpl.name} <span style="color:var(--gold);font-size:0.78rem;">Nv.${u.level}</span></div><div style="font-size:0.72rem;color:var(--muted);">${u.personality.name} · ${tpl.passive.name}</div></div></div>
                     </div>
                   `;
                 }).join('')
             }
-            ${state.aposento.length >= 3 ? `
-              <button class="btn-red" style="width:100%;margin-top:6px;" onclick="startArenaBattle(false)" ${selectedTeamUids.length !== 3 ? 'disabled' : ''}>
-                ⚔️ Combatir con mi Escuadrón (${selectedTeamUids.length}/3)
-              </button>
-            ` : ''}
+            ${state.aposento.length >= 3 ? `<button class="btn-red" style="width:100%;margin-top:6px;" onclick="startArenaBattle(false)" ${selectedTeamUids.length !== 3 ? 'disabled' : ''}>⚔️ Combatir con mi Escuadrón (${selectedTeamUids.length}/3)</button>` : ''}
           </div>
         `;
       }
 
-      const p = battle.pTeam[battle.pIdx];
-      const e = battle.eTeam[battle.eIdx];
+      const p = battle.pTeam[battle.pIdx], e = battle.eTeam[battle.eIdx];
       const pPct = Math.max(0, Math.round((p.hp / p.maxHp) * 100));
       const ePct = Math.max(0, Math.round((e.hp / e.maxHp) * 100));
 
       return `
         <div class="card">
-          <div class="subinfo">
-            <span>Tu sinergia: <strong>${battle.pSyn.desc}</strong></span>
-            <span>Rival: <strong>${battle.eSyn.desc}</strong></span>
-          </div>
-
+          <div class="subinfo"><span>Tu sinergia: <strong>${battle.pSyn.desc}</strong></span><span>Rival: <strong>${battle.eSyn.desc}</strong></span></div>
           <div class="arena-field">
-            <div class="fighter-row enemy">
-              <img class="fighter-sprite" src="${spriteUrl(e.leaderId, e.level)}" alt="${e.name}" />
-              <div class="fighter-hud">
-                <div class="fighter-name">
-                  <span>${e.name} <small style="color:var(--muted);">Nv.${e.level}</small></span>
-                  <div class="team-dots">
-                    ${battle.eTeam.map(u => `<span class="dot ${u.hp <= 0 ? 'ko' : ''}"></span>`).join('')}
-                  </div>
-                </div>
-                <div class="bar-track"><div class="bar-fill fill-hp ${hpClass(e)}" style="width:${ePct}%"></div></div>
-                <div style="font-size:0.72rem;margin-top:3px;display:flex;justify-content:space-between;">
-                  <span>${e.hp}/${e.maxHp} PS</span>
-                  <span style="color:var(--gold);">${e.passive.name}</span>
-                </div>
-                <div class="status-line">${renderStatusBadges(e)}</div>
-              </div>
-            </div>
-
-            <div class="fighter-row">
-              <img class="fighter-sprite" src="${spriteUrl(p.leaderId, p.level)}" alt="${p.name}" />
-              <div class="fighter-hud">
-                <div class="fighter-name">
-                  <span>${p.name} <small style="color:var(--muted);">Nv.${p.level}</small></span>
-                  <div class="team-dots">
-                    ${battle.pTeam.map(u => `<span class="dot ${u.hp <= 0 ? 'ko' : ''}"></span>`).join('')}
-                  </div>
-                </div>
-                <div class="bar-track"><div class="bar-fill fill-hp ${hpClass(p)}" style="width:${pPct}%"></div></div>
-                <div style="font-size:0.72rem;margin-top:3px;display:flex;justify-content:space-between;">
-                  <span>${p.hp}/${p.maxHp} PS</span>
-                  <span style="color:var(--gold);">${p.passive.name}</span>
-                </div>
-                <div class="status-line">${renderStatusBadges(p)}</div>
-              </div>
-            </div>
+            <div class="fighter-row enemy"><img class="fighter-sprite" src="${spriteUrl(e.leaderId, e.level)}" alt="${e.name}" /><div class="fighter-hud"><div class="fighter-name"><span>${e.name} <small style="color:var(--muted);">Nv.${e.level}</small></span><div class="team-dots">${battle.eTeam.map(u => `<span class="dot ${u.hp <= 0 ? 'ko' : ''}"></span>`).join('')}</div></div><div class="bar-track"><div class="bar-fill fill-hp ${hpClass(e)}" style="width:${ePct}%"></div></div><div style="font-size:0.72rem;margin-top:3px;display:flex;justify-content:space-between;"><span>${e.hp}/${e.maxHp} PS</span><span style="color:var(--gold);">${e.passive.name}</span></div><div class="status-line">${renderStatusBadges(e)}</div></div></div>
+            <div class="fighter-row"><img class="fighter-sprite" src="${spriteUrl(p.leaderId, p.level)}" alt="${p.name}" /><div class="fighter-hud"><div class="fighter-name"><span>${p.name} <small style="color:var(--muted);">Nv.${p.level}</small></span><div class="team-dots">${battle.pTeam.map(u => `<span class="dot ${u.hp <= 0 ? 'ko' : ''}"></span>`).join('')}</div></div><div class="bar-track"><div class="bar-fill fill-hp ${hpClass(p)}" style="width:${pPct}%"></div></div><div style="font-size:0.72rem;margin-top:3px;display:flex;justify-content:space-between;"><span>${p.hp}/${p.maxHp} PS</span><span style="color:var(--gold);">${p.passive.name}</span></div><div class="status-line">${renderStatusBadges(p)}</div></div></div>
           </div>
-
-          <div class="battle-last-action" style="margin-top:8px;">
-            ${battle.lastAction}
-          </div>
-
-          ${battle.over ? `
-            <button class="btn-gold" style="width:100%;margin-top:10px;" onclick="exitBattle()">
-              Volver a la Arena
-            </button>
-          ` : `
-            ${!battle.mustSwitch ? `
-              <div class="grid-2" style="margin-top:8px;">
-                ${p.moves.map((ms, i) => {
-                  const m = MOVES[ms.id];
-                  return `
-                    <button class="move-btn" onclick="playerTurn('move', ${i})" ${ms.pp <= 0 ? 'disabled' : ''}>
-                      <div class="move-btn-top">
-                        <span>${m.sig ? '⭐ ' : ''}${m.name}</span>
-                        <span style="color:var(--gold);">${ms.pp}/${ms.maxPp}</span>
-                      </div>
-                      <span class="move-btn-sub">${catLabel(m.cat)}${m.pow > 0 ? ' · Pot ' + m.pow : ''}</span>
-                    </button>
-                  `;
-                }).join('')}
+          <div class="battle-last-action" style="margin-top:8px;">${battle.lastAction}</div>
+          ${battle.over
+            ? `<button class="btn-gold" style="width:100%;margin-top:10px;" onclick="exitBattle()">Volver a la Arena</button>`
+            : `
+              ${!battle.mustSwitch ? `
+                <div class="grid-2" style="margin-top:8px;">
+                  ${p.moves.map((ms, i) => {
+                    const m = MOVES[ms.id];
+                    return `<button class="move-btn" onclick="playerTurn('move', ${i})" ${ms.pp <= 0 ? 'disabled' : ''}><div class="move-btn-top"><span>${m.sig ? '⭐ ' : ''}${m.name}</span><span style="color:var(--gold);">${ms.pp}/${ms.maxPp}</span></div><span class="move-btn-sub">${catLabel(m.cat)}${m.pow > 0 ? ' · Pot ' + m.pow : ''}</span></button>`;
+                  }).join('')}
+                </div>
+              ` : ''}
+              <div class="hint" style="margin-top:8px;">${battle.mustSwitch ? 'Elige a tu siguiente tirano:' : 'Cambio táctico (gasta el turno):'}</div>
+              <div class="bench-grid">
+                ${battle.pTeam.map((u, i) => `<button class="bench-btn ${i === battle.pIdx ? 'active-unit' : ''}" onclick="playerTurn('switch', ${i})" ${u.hp <= 0 || i === battle.pIdx ? 'disabled' : ''}><strong>${u.name}</strong><span style="font-size:0.66rem;color:${u.hp > 0 ? 'var(--gold)' : 'var(--red)'};">${u.hp > 0 ? `${u.hp}/${u.maxHp} PS` : 'KO'}</span></button>`).join('')}
               </div>
-            ` : ''}
-
-            <div class="hint" style="margin-top:8px;">${battle.mustSwitch ? 'Elige a tu siguiente tirano:' : 'Cambio táctico (gasta el turno):'}</div>
-            <div class="bench-grid">
-              ${battle.pTeam.map((u, i) => `
-                <button class="bench-btn ${i === battle.pIdx ? 'active-unit' : ''}"
-                  onclick="playerTurn('switch', ${i})"
-                  ${u.hp <= 0 || i === battle.pIdx ? 'disabled' : ''}>
-                  <strong>${u.name}</strong>
-                  <span style="font-size:0.66rem;color:${u.hp > 0 ? 'var(--gold)' : 'var(--red)'};">
-                    ${u.hp > 0 ? `${u.hp}/${u.maxHp} PS` : 'KO'}
-                  </span>
-                </button>
-              `).join('')}
-            </div>
-
-            <button style="width:100%;margin-top:8px;font-size:0.74rem;padding:6px;" onclick="exitBattle()">
-              🏳️ Retirarse del combate
-            </button>
-          `}
+              <button style="width:100%;margin-top:8px;font-size:0.74rem;padding:6px;" onclick="exitBattle()">🏳️ Retirarse del combate</button>
+            `
+          }
         </div>
       `;
     }
@@ -2029,6 +1757,7 @@
       updateSleepProgress();
       document.getElementById('ui-coins').textContent = state.coins;
       document.getElementById('ui-tickets').textContent = state.daily.gymTicketsLeft;
+      updateCloudBadge();
 
       const view = document.getElementById('view');
       if (currentTab === 'raise') view.innerHTML = renderRaise();
@@ -2037,10 +1766,15 @@
       else view.innerHTML = renderArena();
     }
 
-    setInterval(() => {
-      if (currentTab === 'raise' && state.active) render();
-    }, 1000);
+    if (sb) {
+      sb.auth.getSession().then(({ data }) => {
+        cloudUser = data?.session?.user || null;
+        if (cloudUser) syncCloud('login-smart');
+        updateCloudBadge();
+      });
+    }
 
+    setInterval(() => { if (currentTab === 'raise' && state.active) render(); }, 1000);
     render();
   </script>
 </body>
