@@ -971,15 +971,16 @@
       const a = state.active;
       if (!a) return;
       if (a.sleeping) return toast('Despierta primero a tu líder.');
-      if (state.daily.mealsUsed >= LIMITS.meals) return toast('Límite de 5 comidas diarias alcanzado.');
-      if (Date.now() < a.mealCooldownUntil) return toast('Espera a que termine el descanso de comida.');
+      const coolBypass = typeof hasCoolBoost === 'function' && hasCoolBoost();
+      if (!coolBypass && state.daily.mealsUsed >= LIMITS.meals) return toast('Límite de 5 comidas diarias alcanzado.');
+      if (!coolBypass && Date.now() < a.mealCooldownUntil) return toast('Espera a que termine el descanso de comida.');
 
       const meal = MEALS.find(m => m.id === mealId);
       if (state.coins < meal.cost) return toast('No tienes suficientes monedas.');
 
       state.coins -= meal.cost;
       state.daily.mealsUsed++;
-      a.mealCooldownUntil = Date.now() + LIMITS.cooldownMs;
+      a.mealCooldownUntil = coolBypass ? 0 : Date.now() + LIMITS.cooldownMs;
       a.hunger = Math.min(100, a.hunger + meal.hunger);
       a.energy = Math.min(100, a.energy + meal.energy);
 
