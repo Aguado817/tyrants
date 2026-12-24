@@ -71,6 +71,8 @@
       color: var(--gold);
       font-size: 1rem;
       text-transform: uppercase;
+      cursor: pointer;
+      user-select: none;
     }
     .brand img {
       width: 26px;
@@ -281,13 +283,6 @@
     .btn-gold { background: linear-gradient(180deg, #c6922c, #8c5f14); border-color: #f4d06f; color: #fff; }
     .btn-red { background: linear-gradient(180deg, #b83227, #7f1d1d); border-color: #f87171; color: #fff; }
     .btn-blue { background: linear-gradient(180deg, #2563eb, #1e3a8a); border-color: #93c5fd; color: #fff; }
-    .btn-dev {
-      background: rgba(120, 53, 15, 0.55);
-      border: 1px dashed var(--gold);
-      color: #fde68a;
-      font-size: 0.75rem;
-      padding: 6px 8px;
-    }
 
     .subinfo {
       font-size: 0.76rem;
@@ -617,6 +612,19 @@
     let cloudSyncing = false;
     let cloudStatus = 'Local';
 
+    function normalizeLoadedState(rawState) {
+      const base = defaultState();
+      const st = { ...base, ...(rawState || {}) };
+      st.daily = { ...base.daily, ...(rawState?.daily || {}) };
+      st.daily.gymClearsToday = { ...(rawState?.daily?.gymClearsToday || {}) };
+      st.active = ensureUnitFields(st.active);
+      st.aposento = (st.aposento || []).map(ensureUnitFields);
+      if (!st.arenaStats) st.arenaStats = { wins: 0, losses: 0 };
+      st.expBoostUntil = Number(st.expBoostUntil || 0);
+      st.coolBoostUntil = Number(st.coolBoostUntil || 0);
+      return st;
+    }
+
     function updateCloudBadge() {
       const btn = document.getElementById('ui-cloud-btn');
       if (!btn) return;
@@ -642,26 +650,15 @@
           .maybeSingle();
         if (error) throw error;
 
-        if (mode === 'pull' && data?.state) {
-          state = { ...defaultState(), ...data.state };
-          state.active = ensureUnitFields(state.active);
-          state.aposento = (state.aposento || []).map(ensureUnitFields);
-          if (!state.arenaStats) state.arenaStats = { wins: 0, losses: 0 };
+        if ((mode === 'pull' || mode === 'login-smart') && data?.state) {
+          const merged = normalizeLoadedState(data.state);
+          // Conserva boosts activos locales si la nube no los tenía o tenía uno menor
+          merged.expBoostUntil = Math.max(merged.expBoostUntil || 0, state.expBoostUntil || 0);
+          merged.coolBoostUntil = Math.max(merged.coolBoostUntil || 0, state.coolBoostUntil || 0);
+          state = merged;
           localStorage.setItem(SAVE_KEY, JSON.stringify(state));
           cloudStatus = 'Sincronizado';
-          toast('☁️ Partida descargada desde la nube.');
-          render();
-          return;
-        }
-
-        if (mode === 'login-smart' && data?.state) {
-          state = { ...defaultState(), ...data.state };
-          state.active = ensureUnitFields(state.active);
-          state.aposento = (state.aposento || []).map(ensureUnitFields);
-          if (!state.arenaStats) state.arenaStats = { wins: 0, losses: 0 };
-          localStorage.setItem(SAVE_KEY, JSON.stringify(state));
-          cloudStatus = 'Sincronizado';
-          toast('☁️ Partida cargada desde tu cuenta.');
+          toast(mode === 'pull' ? '☁️ Partida descargada desde la nube.' : '☁️ Partida cargada desde tu cuenta.');
           render();
           return;
         }
@@ -767,6 +764,7 @@
     function syncMovesForUnit(u, silent = true) {
       if (!u) return [];
       const tpl = LEADERS.find(l => l.id === u.leaderId);
+      if (!tpl) return [];
       if (!u.learnedMoves) u.learnedMoves = [];
       if (!u.equippedMoves) u.equippedMoves = [];
       const newlyLearned = [];
@@ -802,7 +800,9 @@
         daily: { trainingsUsed: 0, mealsUsed: 0, gymTicketsLeft: LIMITS.gymTickets, gymClearsToday: {} },
         active: null,
         aposento: [],
-        arenaStats: { wins: 0, losses: 0 }
+        arenaStats: { wins: 0, losses: 0 },
+        expBoostUntil: 0,
+        coolBoostUntil: 0
       };
     }
 
@@ -812,11 +812,7 @@
       try {
         const raw = localStorage.getItem(SAVE_KEY);
         if (!raw) return defaultState();
-        const st = { ...defaultState(), ...JSON.parse(raw) };
-        st.active = ensureUnitFields(st.active);
-        st.aposento = (st.aposento || []).map(ensureUnitFields);
-        if (!st.arenaStats) st.arenaStats = { wins: 0, losses: 0 };
-        return st;
+        return normalizeLoadedState(JSON.parse(raw));
       } catch {
         return defaultState();
       }
@@ -884,8 +880,9 @@
 
     function addExp(unit, amount) {
       if (unit.level >= LIMITS.maxLevel) return;
+      const mult = typeof getExpMultiplier === 'function' ? getExpMultiplier() : 1;
       const prevStage = stageForLevel(unit.level);
-      unit.exp += Math.round(amount);
+      unit.exp += Math.round(amount * mult);
       let leveled = 0;
       while (unit.level < LIMITS.maxLevel && unit.exp >= expForLevel(unit.level)) {
         unit.exp -= expForLevel(unit.level);
@@ -935,13 +932,13 @@
       const coolBypass = typeof hasCoolBoost === 'function' && hasCoolBoost();
       if (!coolBypass && state.daily.trainingsUsed >= LIMITS.trainings) return toast('Límite de 5 entrenamientos diarios alcanzado.');
       if (!coolBypass && Date.now() < a.trainCooldownUntil) return toast('Espera a que termine el descanso de entrenamiento.');
-      if (a.energy < 25) return toast('Energía insuficiente (necesitas 25%). Ponlo a dormir.');
-      if (a.hunger < 20) return toast('Tiene demasiada hambre (necesitas 20%).');
+      if (!coolBypass && a.energy < 25) return toast('Energía insuficiente (necesitas 25%). Ponlo a dormir.');
+      if (!coolBypass && a.hunger < 20) return toast('Tiene demasiada hambre (necesitas 20%).');
 
-      a.energy = Math.max(0, a.energy - 25);
-      a.hunger = Math.max(0, a.hunger - 20);
-      state.daily.trainingsUsed++;
-      a.trainCooldownUntil = coolBypass ? 0 : Date.now() + LIMITS.cooldownMs;
+      a.energy = coolBypass ? 100 : Math.max(0, a.energy - 25);
+      a.hunger = coolBypass ? 100 : Math.max(0, a.hunger - 20);
+      if (!coolBypass) state.daily.trainingsUsed++;
+      a.trainCooldownUntil = 0;
 
       const mult = focusStat ? 1.00 : 1.10;
       const gain = Math.round(expForLevel(a.level) * mult);
@@ -963,12 +960,12 @@
 
       addExp(a, gain);
       saveState();
-      toast(`💪 ${focusStat ? 'Enfocado' : 'General'}: +${gain} EXP, +${coinsGain}🪙${statMsg}`);
+      toast(`💪 ${focusStat ? 'Enfocado' : 'General'}: +${Math.round(gain * getExpMultiplier())} EXP, +${coinsGain}🪙${statMsg}`);
       render();
     }
 
     function doMeal(mealId) {
-      const a = state.active;
+      const a = ensureUnitFields(state.active);
       if (!a) return;
       if (a.sleeping) return toast('Despierta primero a tu líder.');
       const coolBypass = typeof hasCoolBoost === 'function' && hasCoolBoost();
@@ -976,18 +973,19 @@
       if (!coolBypass && Date.now() < a.mealCooldownUntil) return toast('Espera a que termine el descanso de comida.');
 
       const meal = MEALS.find(m => m.id === mealId);
-      if (state.coins < meal.cost) return toast('No tienes suficientes monedas.');
+      if (!meal) return;
+      if (!coolBypass && state.coins < meal.cost) return toast('No tienes suficientes monedas.');
 
-      state.coins -= meal.cost;
-      state.daily.mealsUsed++;
-      a.mealCooldownUntil = coolBypass ? 0 : Date.now() + LIMITS.cooldownMs;
+      if (!coolBypass) state.coins -= meal.cost;
+      if (!coolBypass) state.daily.mealsUsed++;
+      a.mealCooldownUntil = 0;
       a.hunger = Math.min(100, a.hunger + meal.hunger);
       a.energy = Math.min(100, a.energy + meal.energy);
 
       const gain = Math.round(expForLevel(a.level) * meal.expPct);
       addExp(a, gain);
       saveState();
-      toast(`🍽️ ${meal.name}: +${gain} EXP.`);
+      toast(`🍽️ ${meal.name}: +${Math.round(gain * getExpMultiplier())} EXP.`);
       render();
     }
 
@@ -1023,16 +1021,19 @@
       const a = ensureUnitFields(state.active);
       if (!a) return toast('Necesitas un líder activo para desafiar gimnasios.');
       if (a.sleeping) return toast('Despierta primero a tu líder.');
-      if (tier > a.maxGymUnlocked) return toast('Vence primero el gimnasio anterior para desbloquear este.');
-      if (state.daily.gymTicketsLeft <= 0) return toast('Sin tickets de gimnasio hoy (3/día).');
+      const coolBypass = typeof hasCoolBoost === 'function' && hasCoolBoost();
+      if (!coolBypass && tier > a.maxGymUnlocked) return toast('Vence primero el gimnasio anterior para desbloquear este.');
+      if (!coolBypass && state.daily.gymTicketsLeft <= 0) return toast('Sin tickets de gimnasio hoy (3/día).');
       const usedToday = state.daily.gymClearsToday[tier] || 0;
-      if (usedToday >= LIMITS.gymRepeats) return toast('Máximo 2 repeticiones hoy en este gimnasio.');
+      if (!coolBypass && usedToday >= LIMITS.gymRepeats) return toast('Máximo 2 repeticiones hoy en este gimnasio.');
 
       const gym = GYMS.find(g => g.tier === tier);
       const chance = gymWinChance(a.level, gym.recLvl) / 100;
 
-      state.daily.gymTicketsLeft--;
-      state.daily.gymClearsToday[tier] = usedToday + 1;
+      if (!coolBypass) {
+        state.daily.gymTicketsLeft--;
+        state.daily.gymClearsToday[tier] = usedToday + 1;
+      }
 
       if (Math.random() < chance) {
         state.coins += gym.coins;
@@ -1042,27 +1043,13 @@
           unlockMsg = ` 🔓 ¡Gimnasio ${tier + 1} desbloqueado!`;
         }
         addExp(a, gym.exp);
-        toast(`🏆 ¡Victoria en Gimnasio ${tier}! +${gym.exp} EXP y +${gym.coins}🪙.${unlockMsg}`);
+        toast(`🏆 ¡Victoria en Gimnasio ${tier}! +${Math.round(gym.exp * getExpMultiplier())} EXP y +${gym.coins}🪙.${unlockMsg}`);
       } else {
         const consolation = Math.round(gym.exp * 0.25);
         addExp(a, consolation);
-        toast(`💀 Derrota en Gimnasio ${tier}... +${consolation} EXP de consolación.`);
+        toast(`💀 Derrota en Gimnasio ${tier}... +${Math.round(consolation * getExpMultiplier())} EXP de consolación.`);
       }
       saveState();
-      render();
-    }
-
-    function devSkipAll() {
-      state.daily = { trainingsUsed: 0, mealsUsed: 0, gymTicketsLeft: LIMITS.gymTickets, gymClearsToday: {} };
-      if (state.active) {
-        state.active.trainCooldownUntil = 0;
-        state.active.mealCooldownUntil = 0;
-        state.active.energy = 100;
-        state.active.hunger = 100;
-        state.active.sleeping = false;
-      }
-      saveState();
-      toast('⚡ [DEV] Esperas saltadas y día reiniciado.');
       render();
     }
 
@@ -1509,10 +1496,10 @@
     }
 
     function exitBattle() {
-  if (battle && battle.isPvp) leavePvpRoom(true);
-  battle = null;
-  render();
-}
+      if (battle && battle.isPvp) leavePvpRoom(true);
+      battle = null;
+      render();
+    }
 
     let toastTimer;
     function toast(msg) {
@@ -1522,10 +1509,10 @@
     }
 
     function fmtCd(until) {
-  if (typeof hasCoolBoost === 'function' && hasCoolBoost()) return 'Listo';
-  const s = Math.max(0, Math.ceil((until - Date.now()) / 1000));
-  return s <= 0 ? 'Listo' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-}
+      if (typeof hasCoolBoost === 'function' && hasCoolBoost()) return 'Listo';
+      const s = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+      return s <= 0 ? 'Listo' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    }
 
     function setTab(tab) {
       currentTab = tab;
@@ -1560,10 +1547,12 @@
       const mealCd = fmtCd(a.mealCooldownUntil);
       const canRetire = a.level >= LIMITS.maxLevel;
       const coolActive = typeof hasCoolBoost === 'function' && hasCoolBoost();
-const trainBlocked = a.sleeping || (!coolActive && (trainCd !== 'Listo' || state.daily.trainingsUsed >= LIMITS.trainings));
-const mealBlocked = a.sleeping || (!coolActive && (mealCd !== 'Listo' || state.daily.mealsUsed >= LIMITS.meals));
-return `
-  <div class="card">
+      const expActive = typeof getExpMultiplier === 'function' && getExpMultiplier() > 1;
+      const trainBlocked = a.sleeping || (!coolActive && (trainCd !== 'Listo' || state.daily.trainingsUsed >= LIMITS.trainings));
+      const mealBlocked = a.sleeping || (!coolActive && (mealCd !== 'Listo' || state.daily.mealsUsed >= LIMITS.meals));
+
+      return `
+        <div class="card">
           <div class="stage">
             <span class="stage-badge ${tpl.bando === 'right' ? 'bando-right' : 'bando-left'}">${tpl.bando === 'right' ? 'Derecha' : 'Izquierda'} · ${stageTitle(stg)}</span>
             <span class="stage-lvl">Nv. ${a.level}/${LIMITS.maxLevel}</span>
@@ -1571,7 +1560,12 @@ return `
             ${a.sleeping ? '<div class="sleep-tag">💤 Durmiendo (+3%/min)</div>' : ''}
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
-            <div><strong style="font-size:1.05rem;">${tpl.name}</strong><span style="font-size:0.78rem;color:var(--gold);margin-left:6px;">${a.personality.name}</span></div>
+            <div>
+              <strong style="font-size:1.05rem;">${tpl.name}</strong>
+              <span style="font-size:0.78rem;color:var(--gold);margin-left:6px;">${a.personality.name}</span>
+              ${expActive ? '<span class="chip" style="margin-left:6px;">✨ EXP ×2</span>' : ''}
+              ${coolActive ? '<span class="chip" style="margin-left:4px;">⚡ LIBRE 1H</span>' : ''}
+            </div>
           </div>
           <div class="passive-box"><strong>Pasiva — ${tpl.passive.name}:</strong> ${tpl.passive.desc}</div>
           <div class="bars">
@@ -1593,7 +1587,7 @@ return `
         </div>
 
         <div class="card">
-          <div class="subinfo"><span>💪 Entrenamientos hoy: <strong>${state.daily.trainingsUsed}/${LIMITS.trainings}</strong></span><span>⏳ ${trainCd}</span></div>
+          <div class="subinfo"><span>💪 Entrenamientos hoy: <strong>${coolActive ? '∞' : `${state.daily.trainingsUsed}/${LIMITS.trainings}`}</strong></span><span>⏳ ${trainCd}</span></div>
           <div class="grid-2" style="margin-bottom:6px;">
             <button class="btn-gold" onclick="doTrain(null)" ${trainBlocked ? 'disabled' : ''}>General (+110% EXP)</button>
             <button class="btn-blue" onclick="toggleSleep()">${a.sleeping ? '☀️ Despertar' : '💤 Dormir'}</button>
@@ -1606,13 +1600,16 @@ return `
               </button>
             `).join('')}
           </div>
-          <div class="subinfo"><span>🍽️ Comidas hoy: <strong>${state.daily.mealsUsed}/${LIMITS.meals}</strong></span><span>⏳ ${mealCd}</span></div>
+          <div class="subinfo"><span>🍽️ Comidas hoy: <strong>${coolActive ? '∞' : `${state.daily.mealsUsed}/${LIMITS.meals}`}</strong></span><span>⏳ ${mealCd}</span></div>
           <div class="grid-2">
-            ${MEALS.map(m => `
-              <button onclick="doMeal('${m.id}')" ${a.sleeping || mealCd !== 'Listo' || state.daily.mealsUsed >= LIMITS.meals || state.coins < m.cost ? 'disabled' : ''}>
-                ${m.name}<br><span style="font-size:0.72rem;color:var(--gold);">${m.cost === 0 ? 'Gratis' : m.cost + ' 🪙'} · +${Math.round(m.expPct*100)}% EXP</span>
-              </button>
-            `).join('')}
+            ${MEALS.map(m => {
+              const noCoins = !coolActive && state.coins < m.cost;
+              return `
+                <button onclick="doMeal('${m.id}')" ${mealBlocked || noCoins ? 'disabled' : ''}>
+                  ${m.name}<br><span style="font-size:0.72rem;color:var(--gold);">${coolActive ? 'Gratis' : (m.cost === 0 ? 'Gratis' : m.cost + ' 🪙')} · +${Math.round(m.expPct*100)}% EXP</span>
+                </button>
+              `;
+            }).join('')}
           </div>
           <button style="width:100%;margin-top:10px;" class="${canRetire ? 'btn-gold' : ''}" onclick="sendToAposento()" ${canRetire ? '' : 'disabled'}>
             ${canRetire ? '🏛️ Jubilar en El Aposento (¡Nivel 50!)' : `🔒 Jubilar en El Aposento (Requiere Nv. ${LIMITS.maxLevel})`}
@@ -1624,20 +1621,22 @@ return `
     function renderGyms() {
       const a = ensureUnitFields(state.active);
       const bando = a ? LEADERS.find(l => l.id === a.leaderId).bando : 'right';
+      const coolActive = typeof hasCoolBoost === 'function' && hasCoolBoost();
       return `
         <div class="card">
           <h2>8 Gimnasios Instantáneos</h2>
-          <div class="subinfo"><span>Tickets hoy: <strong>${state.daily.gymTicketsLeft}/${LIMITS.gymTickets}</strong></span><span>Máx. ${LIMITS.gymRepeats} repeticiones/gimnasio</span></div>
+          <div class="subinfo"><span>Tickets hoy: <strong>${coolActive ? '∞' : `${state.daily.gymTicketsLeft}/${LIMITS.gymTickets}`}</strong></span><span>${coolActive ? '⚡ Sin límites (1h)' : `Máx. ${LIMITS.gymRepeats} repeticiones/gimnasio`}</span></div>
           ${!a ? '<p style="font-size:0.82rem;color:var(--muted);">Elige bando en Crianza para competir.</p>' : ''}
           ${GYMS.map(g => {
             const name = bando === 'right' ? g.right : g.left;
             const used = state.daily.gymClearsToday[g.tier] || 0;
-            const locked = a && g.tier > a.maxGymUnlocked;
+            const locked = !coolActive && a && g.tier > a.maxGymUnlocked;
             const prob = a ? gymWinChance(a.level, g.recLvl) : 0;
+            const disabled = !a || locked || (!coolActive && (state.daily.gymTicketsLeft <= 0 || used >= LIMITS.gymRepeats));
             return `
               <div class="gym-item ${locked ? 'locked' : ''}">
-                <div><div style="font-weight:800;font-size:0.88rem;">${locked ? '🔒 ' : ''}${g.tier}. ${name}</div><div class="gym-meta">Nv. rec: ${g.recLvl} · +${g.exp} EXP · +${g.coins} 🪙 · Hoy: ${used}/${LIMITS.gymRepeats}</div></div>
-                <button class="btn-red" onclick="fightGym(${g.tier})" ${!a || locked || state.daily.gymTicketsLeft <= 0 || used >= LIMITS.gymRepeats ? 'disabled' : ''}>${!a ? 'Luchar' : (locked ? '🔒' : prob + '%')}</button>
+                <div><div style="font-weight:800;font-size:0.88rem;">${locked ? '🔒 ' : ''}${g.tier}. ${name}</div><div class="gym-meta">Nv. rec: ${g.recLvl} · +${g.exp} EXP · +${g.coins} 🪙 · Hoy: ${coolActive ? '∞' : `${used}/${LIMITS.gymRepeats}`}</div></div>
+                <button class="btn-red" onclick="fightGym(${g.tier})" ${disabled ? 'disabled' : ''}>${!a ? 'Luchar' : (locked ? '🔒' : prob + '%')}</button>
               </div>
             `;
           }).join('')}
@@ -1747,9 +1746,9 @@ return `
     // ==================== PVP POR CÓDIGO DE SALA (REALTIME) ====================
     let pvp = {
       code: '',
-      role: null, // 'host' | 'guest'
+      role: null,
       channel: null,
-      status: 'idle', // 'idle' | 'waiting' | 'ready' | 'battling' | 'finished'
+      status: 'idle',
       myTeam: null,
       mySyn: null,
       oppTeam: null,
@@ -1757,7 +1756,7 @@ return `
       oppName: 'Rival',
       myReady: false,
       oppReady: false,
-      myChoice: null, // { type: 'move'|'switch', idx: number }
+      myChoice: null,
       oppChoice: null,
       turn: 0,
       lastAction: ''
@@ -1787,21 +1786,10 @@ return `
         sb.removeChannel(pvp.channel);
       }
       pvp = {
-        code: '',
-        role: null,
-        channel: null,
-        status: 'idle',
-        myTeam: null,
-        mySyn: null,
-        oppTeam: null,
-        oppSyn: null,
-        oppName: 'Rival',
-        myReady: false,
-        oppReady: false,
-        myChoice: null,
-        oppChoice: null,
-        turn: 0,
-        lastAction: ''
+        code: '', role: null, channel: null, status: 'idle',
+        myTeam: null, mySyn: null, oppTeam: null, oppSyn: null, oppName: 'Rival',
+        myReady: false, oppReady: false, myChoice: null, oppChoice: null,
+        turn: 0, lastAction: ''
       };
       if (!silent) {
         toast('Saliste de la sala PvP.');
@@ -1866,17 +1854,10 @@ return `
       if (raw.length !== 3) return toast('Equipo incompleto.');
 
       const code = genRoomCode();
-      pvp.code = code;
-      pvp.role = 'host';
-      pvp.status = 'waiting';
-      pvp.myTeam = serializeTeamForPvp(raw);
-      pvp.mySyn = getTeamSynergy(raw);
-      pvp.myReady = true;
-      pvp.oppReady = false;
-      pvp.oppTeam = null;
-      pvp.oppChoice = null;
-      pvp.myChoice = null;
-      pvp.turn = 1;
+      pvp.code = code; pvp.role = 'host'; pvp.status = 'waiting';
+      pvp.myTeam = serializeTeamForPvp(raw); pvp.mySyn = getTeamSynergy(raw);
+      pvp.myReady = true; pvp.oppReady = false; pvp.oppTeam = null;
+      pvp.oppChoice = null; pvp.myChoice = null; pvp.turn = 1;
       pvp.lastAction = `Sala ${code} creada. Compártela por WhatsApp.`;
 
       bindPvpChannel(code);
@@ -1893,17 +1874,10 @@ return `
       const raw = selectedTeamUids.map(uid => state.aposento.find(u => u.uid === uid)).filter(Boolean);
       if (raw.length !== 3) return toast('Equipo incompleto.');
 
-      pvp.code = code;
-      pvp.role = 'guest';
-      pvp.status = 'waiting';
-      pvp.myTeam = serializeTeamForPvp(raw);
-      pvp.mySyn = getTeamSynergy(raw);
-      pvp.myReady = true;
-      pvp.oppReady = false;
-      pvp.oppTeam = null;
-      pvp.oppChoice = null;
-      pvp.myChoice = null;
-      pvp.turn = 1;
+      pvp.code = code; pvp.role = 'guest'; pvp.status = 'waiting';
+      pvp.myTeam = serializeTeamForPvp(raw); pvp.mySyn = getTeamSynergy(raw);
+      pvp.myReady = true; pvp.oppReady = false; pvp.oppTeam = null;
+      pvp.oppChoice = null; pvp.myChoice = null; pvp.turn = 1;
       pvp.lastAction = `Conectando a ${code}...`;
 
       bindPvpChannel(code);
@@ -1916,31 +1890,21 @@ return `
 
     function checkStartPvpBattle() {
       if (!pvp.myReady || !pvp.oppReady || pvp.status === 'battling' || pvp.status === 'finished') return;
-
       const pSyn = pvp.mySyn || getTeamSynergy(pvp.myTeam);
       const eSyn = pvp.oppSyn || getTeamSynergy(pvp.oppTeam);
-
       battle = {
         isPvp: true,
         pTeam: pvp.myTeam.map(u => makeBattleUnit(u, pSyn)),
         eTeam: pvp.oppTeam.map(u => makeBattleUnit(u, eSyn)),
-        pSyn,
-        eSyn,
-        pIdx: 0,
-        eIdx: 0,
+        pSyn, eSyn, pIdx: 0, eIdx: 0,
         lastAction: `⚔️ ¡PvP iniciado contra ${pvp.oppName}! Turno 1: elige tu acción.`,
-        mustSwitch: false,
-        over: false,
-        winner: null
+        mustSwitch: false, over: false, winner: null
       };
       const msgs = [];
       onUnitEnter(battle.pTeam[0], battle.eTeam[0], msgs);
       onUnitEnter(battle.eTeam[0], battle.pTeam[0], msgs);
       if (msgs.length) battle.lastAction = msgs[msgs.length - 1];
-      pvp.status = 'battling';
-      pvp.turn = 1;
-      pvp.myChoice = null;
-      pvp.oppChoice = null;
+      pvp.status = 'battling'; pvp.turn = 1; pvp.myChoice = null; pvp.oppChoice = null;
     }
 
     function submitPvpChoice(type, idx) {
@@ -1948,14 +1912,13 @@ return `
       if (pvp.myChoice) return toast('Esperando la jugada del rival...');
       if (battle.mustSwitch && type !== 'switch') return toast('Debes elegir un tirano de reserva.');
       if (type === 'switch' && (idx === battle.pIdx || battle.pTeam[idx].hp <= 0)) return;
-
       pvp.myChoice = { type, idx };
       sendPvpEvent('turn_choice', { turn: pvp.turn, choice: pvp.myChoice });
       battle.lastAction = `⏳ Jugada enviada. Esperando a ${pvp.oppName}...`;
       resolvePvpTurnIfReady();
       render();
     }
-    
+
     function onArenaMoveClick(i) {
       if (battle && battle.isPvp) return submitPvpChoice('move', i);
       return playerTurn('move', i);
@@ -1968,24 +1931,16 @@ return `
 
     function resolvePvpTurnIfReady() {
       if (!battle || !battle.isPvp || !pvp.myChoice || !pvp.oppChoice) return;
+      const myC = pvp.myChoice; const opC = pvp.oppChoice;
+      const pUnit = battle.pTeam[battle.pIdx]; const eUnit = battle.eTeam[battle.eIdx];
 
-      const myC = pvp.myChoice;
-      const opC = pvp.oppChoice;
-      const pUnit = battle.pTeam[battle.pIdx];
-      const eUnit = battle.eTeam[battle.eIdx];
-
-      // Caso cambio obligatorio tras KO
       if (battle.mustSwitch) {
         if (myC.type === 'switch' && battle.pTeam[myC.idx]?.hp > 0) {
           battle.pIdx = myC.idx;
-          const m = [];
-          onUnitEnter(battle.pTeam[battle.pIdx], eUnit, m);
+          const m = []; onUnitEnter(battle.pTeam[battle.pIdx], eUnit, m);
           battle.lastAction = `🔄 Sacaste a ${battle.pTeam[battle.pIdx].name}.`;
         }
-        battle.mustSwitch = false;
-        pvp.myChoice = null;
-        pvp.oppChoice = null;
-        pvp.turn++;
+        battle.mustSwitch = false; pvp.myChoice = null; pvp.oppChoice = null; pvp.turn++;
         return;
       }
 
@@ -1995,36 +1950,24 @@ return `
       if (myC.type === 'switch') battle.pIdx = myC.idx;
       if (opC.type === 'switch') battle.eIdx = opC.idx;
 
-      const activeP = battle.pTeam[battle.pIdx];
-      const activeE = battle.eTeam[battle.eIdx];
+      const activeP = battle.pTeam[battle.pIdx]; const activeE = battle.eTeam[battle.eIdx];
       let lastMsg = '';
-
       const pMove = myC.type === 'move' ? activeP.moves[myC.idx] : null;
       const eMove = opC.type === 'move' ? activeE.moves[opC.idx] : null;
 
       if (pMove && eMove) {
-        const pPrio = MOVES[pMove.id].prio || 0;
-        const ePrio = MOVES[eMove.id].prio || 0;
+        const pPrio = MOVES[pMove.id].prio || 0; const ePrio = MOVES[eMove.id].prio || 0;
         const pFirst = pPrio !== ePrio ? pPrio > ePrio : effStat(activeP, 'spd') >= effStat(activeE, 'spd');
-
         if (pFirst) {
           lastMsg = executeMove(activeP, activeE, pMove, battle.pTeam, battle.eTeam, true);
-          if (activeE.hp > 0 && activeP.hp > 0) {
-            lastMsg = executeMove(activeE, activeP, eMove, battle.eTeam, battle.pTeam, false);
-          }
+          if (activeE.hp > 0 && activeP.hp > 0) lastMsg = executeMove(activeE, activeP, eMove, battle.eTeam, battle.pTeam, false);
         } else {
           lastMsg = executeMove(activeE, activeP, eMove, battle.eTeam, battle.pTeam, false);
-          if (activeP.hp > 0 && activeE.hp > 0) {
-            lastMsg = executeMove(activeP, activeE, pMove, battle.pTeam, battle.eTeam, true);
-          }
+          if (activeP.hp > 0 && activeE.hp > 0) lastMsg = executeMove(activeP, activeE, pMove, battle.pTeam, battle.eTeam, true);
         }
-      } else if (pMove) {
-        lastMsg = executeMove(activeP, activeE, pMove, battle.pTeam, battle.eTeam, true);
-      } else if (eMove) {
-        lastMsg = executeMove(activeE, activeP, eMove, battle.eTeam, battle.pTeam, false);
-      } else {
-        lastMsg = '🔄 Ambos entrenadores cambiaron de tirano.';
-      }
+      } else if (pMove) lastMsg = executeMove(activeP, activeE, pMove, battle.pTeam, battle.eTeam, true);
+      else if (eMove) lastMsg = executeMove(activeE, activeP, eMove, battle.eTeam, battle.pTeam, false);
+      else lastMsg = '🔄 Ambos entrenadores cambiaron de tirano.';
 
       for (const u of [battle.pTeam[battle.pIdx], battle.eTeam[battle.eIdx]]) {
         if (u.hp > 0) {
@@ -2040,42 +1983,15 @@ return `
       const eAlive = battle.eTeam.findIndex(u => u.hp > 0);
       const pAlive = battle.pTeam.findIndex(u => u.hp > 0);
 
-      if (eAlive === -1 && pAlive === -1) {
-        battle.over = true;
-        pvp.status = 'finished';
-        lastMsg = '🤝 ¡Empate técnico en la sala PvP!';
-      } else if (eAlive === -1) {
-        battle.over = true;
-        battle.winner = 'player';
-        pvp.status = 'finished';
-        state.arenaStats.wins++;
-        state.coins += 200;
-        saveState();
-        lastMsg = `🏆 ¡Victoria PvP contra ${pvp.oppName}! (+200 🪙)`;
-      } else if (pAlive === -1) {
-        battle.over = true;
-        battle.winner = 'enemy';
-        pvp.status = 'finished';
-        state.arenaStats.losses++;
-        saveState();
-        lastMsg = `💀 Derrota PvP frente a ${pvp.oppName}.`;
-      } else {
-        if (battle.eTeam[battle.eIdx].hp <= 0) {
-          battle.eIdx = eAlive;
-          const m = [];
-          onUnitEnter(battle.eTeam[eAlive], battle.pTeam[battle.pIdx], m);
-          lastMsg = `💥 Rival KO. Entra ${battle.eTeam[eAlive].name}.`;
-        }
-        if (battle.pTeam[battle.pIdx].hp <= 0) {
-          battle.mustSwitch = true;
-          lastMsg = `💥 ¡${battle.pTeam[battle.pIdx].name} cayó! Elige tu reserva.`;
-        }
+      if (eAlive === -1 && pAlive === -1) { battle.over = true; pvp.status = 'finished'; lastMsg = '🤝 ¡Empate técnico en la sala PvP!'; }
+      else if (eAlive === -1) { battle.over = true; battle.winner = 'player'; pvp.status = 'finished'; state.arenaStats.wins++; state.coins += 200; saveState(); lastMsg = `🏆 ¡Victoria PvP contra ${pvp.oppName}! (+200 🪙)`; }
+      else if (pAlive === -1) { battle.over = true; battle.winner = 'enemy'; pvp.status = 'finished'; state.arenaStats.losses++; saveState(); lastMsg = `💀 Derrota PvP frente a ${pvp.oppName}.`; }
+      else {
+        if (battle.eTeam[battle.eIdx].hp <= 0) { battle.eIdx = eAlive; const m = []; onUnitEnter(battle.eTeam[eAlive], battle.pTeam[battle.pIdx], m); lastMsg = `💥 Rival KO. Entra ${battle.eTeam[eAlive].name}.`; }
+        if (battle.pTeam[battle.pIdx].hp <= 0) { battle.mustSwitch = true; lastMsg = `💥 ¡${battle.pTeam[battle.pIdx].name} cayó! Elige tu reserva.`; }
       }
 
-      battle.lastAction = lastMsg;
-      pvp.myChoice = null;
-      pvp.oppChoice = null;
-      pvp.turn++;
+      battle.lastAction = lastMsg; pvp.myChoice = null; pvp.oppChoice = null; pvp.turn++;
     }
 
     function copyPvpCode() {
@@ -2117,7 +2033,7 @@ return `
         </div>
       `;
     }
-    
+
     function renderArena() {
       if (!battle) {
         const synPreview = selectedTeamUids.length === 3
@@ -2145,8 +2061,8 @@ return `
             }
             ${state.aposento.length >= 3 ? `<button class="btn-red" style="width:100%;margin-top:6px;" onclick="startArenaBattle(false)" ${selectedTeamUids.length !== 3 ? 'disabled' : ''}>⚔️ Combatir con mi Escuadrón (${selectedTeamUids.length}/3)</button>` : ''}
           </div>
-        ${renderLeaderboardCard()}
-        ${renderPvpCard()}
+          ${renderLeaderboardCard()}
+          ${renderPvpCard()}
         `;
       }
 
@@ -2183,6 +2099,7 @@ return `
         </div>
       `;
     }
+
     // ==================== CHEAT TÁCTIL DE CREADOR (5 TOQUES) ====================
     const ONE_HOUR_MS = 60 * 60 * 1000;
     let tyrantsTapCount = 0;
@@ -2205,7 +2122,7 @@ return `
           <button style="padding:4px 10px;" onclick="closeModal()">✕</button>
         </div>
         <p style="font-size:0.78rem;color:var(--muted);margin:0 0 8px;">
-          Códigos: <strong>oro</strong> (+2000) · <strong>exp</strong> (×2 1h) · <strong>cool</strong> (CD 0 1h)
+          Códigos: <strong>oro</strong> (+2000) · <strong>exp</strong> (×2 1h) · <strong>cool</strong> (Libre 1h)
         </p>
         <div class="form-field">
           <input id="creator-code-input" type="text" placeholder="oro / exp / cool" autocomplete="off" />
@@ -2238,9 +2155,12 @@ return `
         if (state.active) {
           state.active.trainCooldownUntil = 0;
           state.active.mealCooldownUntil = 0;
+          state.active.energy = 100;
+          state.active.hunger = 100;
+          state.active.sleeping = false;
         }
         saveState();
-        toast('⚡ Cooldowns a 0 durante 1 hora');
+        toast('⚡ Modo libre (CD, comidas y tickets) durante 1 hora');
       } else {
         return toast('Código no válido.');
       }
