@@ -932,15 +932,16 @@
       const a = ensureUnitFields(state.active);
       if (!a) return;
       if (a.sleeping) return toast('Despierta primero a tu líder.');
-      if (state.daily.trainingsUsed >= LIMITS.trainings) return toast('Límite de 5 entrenamientos diarios alcanzado.');
-      if (Date.now() < a.trainCooldownUntil) return toast('Espera a que termine el descanso de entrenamiento.');
+      const coolBypass = typeof hasCoolBoost === 'function' && hasCoolBoost();
+      if (!coolBypass && state.daily.trainingsUsed >= LIMITS.trainings) return toast('Límite de 5 entrenamientos diarios alcanzado.');
+      if (!coolBypass && Date.now() < a.trainCooldownUntil) return toast('Espera a que termine el descanso de entrenamiento.');
       if (a.energy < 25) return toast('Energía insuficiente (necesitas 25%). Ponlo a dormir.');
       if (a.hunger < 20) return toast('Tiene demasiada hambre (necesitas 20%).');
 
       a.energy = Math.max(0, a.energy - 25);
       a.hunger = Math.max(0, a.hunger - 20);
       state.daily.trainingsUsed++;
-      a.trainCooldownUntil = Date.now() + LIMITS.cooldownMs;
+      a.trainCooldownUntil = coolBypass ? 0 : Date.now() + LIMITS.cooldownMs;
 
       const mult = focusStat ? 1.00 : 1.10;
       const gain = Math.round(expForLevel(a.level) * mult);
