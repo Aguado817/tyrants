@@ -1520,9 +1520,10 @@
     }
 
     function fmtCd(until) {
-      const s = Math.max(0, Math.ceil((until - Date.now()) / 1000));
-      return s <= 0 ? 'Listo' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2,'0')}`;
-    }
+  if (typeof hasCoolBoost === 'function' && hasCoolBoost()) return 'Listo';
+  const s = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+  return s <= 0 ? 'Listo' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
 
     function setTab(tab) {
       currentTab = tab;
