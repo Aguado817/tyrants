@@ -869,6 +869,7 @@
     // ==================== ESTADO Y JUEGO ====================
     let currentTab = 'raise';
     let selectedTeamUids = [];
+    let selectedGymUnitUid = null;
     let battle = null;
     let accordionOpenByKey = {};
 
@@ -935,6 +936,39 @@
       } catch {
         return defaultState();
       }
+    }
+
+    // ==================== SIN REPETIDOS / PLANTILLA 10/10 ====================
+    function getRetiredLeaderIds() {
+      return new Set((state.aposento || []).map(u => u.leaderId));
+    }
+
+    function getRemainingLeadersByFaction(bando) {
+      const retired = getRetiredLeaderIds();
+      return LEADERS.filter(l => l.bando === bando && !retired.has(l.id));
+    }
+
+    function isRosterComplete() {
+      const retired = getRetiredLeaderIds();
+      return LEADERS.every(l => retired.has(l.id));
+    }
+
+    function selectGymRetired(uid) {
+      selectedGymUnitUid = uid;
+      render();
+    }
+
+    function getGymFighter() {
+      if (state.active) return ensureUnitFields(state.active);
+      if (isRosterComplete() && state.aposento.length > 0) {
+        let u = state.aposento.find(x => x.uid === selectedGymUnitUid);
+        if (!u) {
+          u = state.aposento[0];
+          selectedGymUnitUid = u.uid;
+        }
+        return ensureUnitFields(u);
+      }
+      return null;
     }
 
     // ==================== VARIANTES Y FONDOS ====================
@@ -1054,20 +1088,8 @@
       document.documentElement.style.setProperty('--stage-bg', val);
     }
 
-    function renderAppearanceAccordion(leaderId, contextKey, includeBgSelector, previewUid = null) {
-      const tpl = LEADERS.find(l => l.id === leaderId);
-      const p = ensureLeaderProg(leaderId);
-      const equipped = getEquippedVariant(leaderId);
-      const isOpen = !!accordionOpenByKey[contextKey];
-
-      const reqText = (v) => {
-        if (v === 0) return 'Base inicial';
-        if (v === 1) return `Nv. 30 + 4 gimnasios desbloqueados (${Math.min(p.maxLevel, 30)}/30 · ${Math.min(p.maxGymUnlocked, 4)}/4)`;
-        if (v === 2) return `Nv. 50 + 1 victoria en los 8 gimnasios (${Math.min(p.maxLevel, 50)}/50 · ${p.wonGyms.length}/8)`;
-        return `Todo el bando ${tpl.bando === 'right' ? 'Derecha' : 'Izquierda'} jubilado al Nv. 50`;
-      };
-
-      const bgHtml = includeBgSelector ? `
+    function renderBgSelectorHtml() {
+      return `
         <div style="margin-top:4px;">
           <div class="subinfo" style="margin-bottom:4px;">
             <span>🖼️ Fondo de crianza</span>
@@ -1084,7 +1106,21 @@
             }).join('')}
           </select>
         </div>
-      ` : '';
+      `;
+    }
+
+    function renderAppearanceAccordion(leaderId, contextKey, includeBgSelector, previewUid = null) {
+      const tpl = LEADERS.find(l => l.id === leaderId);
+      const p = ensureLeaderProg(leaderId);
+      const equipped = getEquippedVariant(leaderId);
+      const isOpen = !!accordionOpenByKey[contextKey];
+
+      const reqText = (v) => {
+        if (v === 0) return 'Base inicial';
+        if (v === 1) return `Nv. 30 + 4 gimnasios desbloqueados (${Math.min(p.maxLevel, 30)}/30 · ${Math.min(p.maxGymUnlocked, 4)}/4)`;
+        if (v === 2) return `Nv. 50 + 1 victoria en los 8 gimnasios (${Math.min(p.maxLevel, 50)}/50 · ${p.wonGyms.length}/8)`;
+        return `Todo el bando ${tpl.bando === 'right' ? 'Derecha' : 'Izquierda'} jubilado al Nv. 50`;
+      };
 
       const uidArg = previewUid ? `'${previewUid}'` : 'null';
 
@@ -1110,7 +1146,7 @@
                 </div>
               `;
             }).join('')}
-            ${bgHtml}
+            ${includeBgSelector ? renderBgSelectorHtml() : ''}
           </div>
         </details>
       `;
@@ -1197,7 +1233,8 @@
     }
 
     function recruitRandom(bando) {
-      const pool = LEADERS.filter(l => l.bando === bando);
+      const pool = getRemainingLeadersByFaction(bando);
+      if (pool.length === 0) return toast('Ya tienes a todos los tiranos de este bando jubilados en El Aposento.');
       const chosen = pool[Math.floor(Math.random() * pool.length)];
       const p = PERSONALITIES[Math.floor(Math.random() * PERSONALITIES.length)];
       state.active = {
@@ -1306,7 +1343,9 @@
       state.aposento.push(a);
       state.active = null;
       saveState();
-      toast('🏛️ ¡Líder jubilado en El Aposento! Ya puedes elegir nuevo bando.');
+      toast(isRosterComplete()
+        ? '🏆 ¡Plantilla completa (10/10)! Ya puedes elegir jubilados en Gimnasios.'
+        : '🏛️ ¡Líder jubilado en El Aposento! Ya puedes elegir nuevo bando.');
       render();
     }
 
@@ -1317,8 +1356,8 @@
     }
 
     function fightGym(tier) {
-      const a = ensureUnitFields(state.active);
-      if (!a) return toast('Necesitas un líder activo para desafiar gimnasios.');
+      const a = getGymFighter();
+      if (!a) return toast('Necesitas un líder activo (o completar los 10 en El Aposento) para desafiar gimnasios.');
       if (a.sleeping) return toast('Despierta primero a tu líder.');
       const coolBypass = typeof hasCoolBoost === 'function' && hasCoolBoost();
       if (!coolBypass && tier > a.maxGymUnlocked) return toast('Vence primero el gimnasio anterior para desbloquear este.');
@@ -1842,15 +1881,43 @@
     function renderRaise() {
       const a = ensureUnitFields(state.active);
       if (!a) {
+        const rightRem = getRemainingLeadersByFaction('right');
+        const leftRem = getRemainingLeadersByFaction('left');
+        const rightDone = rightRem.length === 0;
+        const leftDone = leftRem.length === 0;
+
+        if (rightDone && leftDone) {
+          return `
+            <div class="card" style="text-align:center;">
+              <h2>🏆 Plantilla Completa (10/10)</h2>
+              <p style="font-size:0.84rem;color:var(--muted);margin:0 0 12px;">
+                Ya has jubilado a los 10 tiranos en <strong>El Aposento</strong>. Ahora puedes elegir a cualquiera de ellos en <strong>Gimnasios</strong> para terminar de desbloquear sus variantes.
+              </p>
+              <button class="btn-gold" style="width:100%;margin-bottom:10px;" onclick="setTab('gyms')">🏟️ Ir a Gimnasios con jubilados</button>
+              <div style="text-align:left;">
+                ${renderBgSelectorHtml()}
+              </div>
+            </div>
+          `;
+        }
+
         return `
           <div class="card" style="text-align:center;">
             <h2>Elige tu Bando</h2>
             <p style="font-size:0.84rem;color:var(--muted);margin:0 0 12px;">
-              Selecciona <strong>Derecha</strong> o <strong>Izquierda</strong> para reclutar un tirano aleatorio y criarlo hasta el Nivel 50.
+              Selecciona <strong>Derecha</strong> o <strong>Izquierda</strong> para reclutar un tirano nuevo (sin repetidos) y criarlo hasta el Nivel 50.
             </p>
             <div class="faction-grid">
-              <button class="faction-btn btn-blue" onclick="recruitRandom('right')"><span class="f-icon">🔵</span><span class="f-title">Derecha</span><span class="f-sub">Tirano aleatorio</span></button>
-              <button class="faction-btn btn-red" onclick="recruitRandom('left')"><span class="f-icon">🔴</span><span class="f-title">Izquierda</span><span class="f-sub">Tirano aleatorio</span></button>
+              <button class="faction-btn btn-blue" onclick="recruitRandom('right')" ${rightDone ? 'disabled' : ''}>
+                <span class="f-icon">${rightDone ? '✅' : '🔵'}</span>
+                <span class="f-title">Derecha</span>
+                <span class="f-sub">${rightDone ? 'Completado (5/5)' : `${5 - rightRem.length}/5 en Aposento`}</span>
+              </button>
+              <button class="faction-btn btn-red" onclick="recruitRandom('left')" ${leftDone ? 'disabled' : ''}>
+                <span class="f-icon">${leftDone ? '✅' : '🔴'}</span>
+                <span class="f-title">Izquierda</span>
+                <span class="f-sub">${leftDone ? 'Completado (5/5)' : `${5 - leftRem.length}/5 en Aposento`}</span>
+              </button>
             </div>
           </div>
         `;
@@ -1938,23 +2005,45 @@
     }
 
     function renderGyms() {
-      const a = ensureUnitFields(state.active);
+      const a = getGymFighter();
+      const usingRetired = !state.active && Boolean(a);
       const bando = a ? LEADERS.find(l => l.id === a.leaderId).bando : 'right';
       const coolActive = typeof hasCoolBoost === 'function' && hasCoolBoost();
+
+      const retiredSelector = usingRetired ? `
+        <div style="margin-bottom:10px;">
+          <div class="subinfo" style="margin-bottom:4px;">
+            <span>🏛️ Luchando con jubilado (10/10)</span>
+            <span>Gimnasios ganados: ${ensureLeaderProg(a.leaderId).wonGyms.length}/8</span>
+          </div>
+          <select class="bg-select" onchange="selectGymRetired(this.value)">
+            ${state.aposento.map(u => {
+              const t = LEADERS.find(l => l.id === u.leaderId);
+              const wonCount = ensureLeaderProg(u.leaderId).wonGyms.length;
+              return `<option value="${u.uid}" ${u.uid === a.uid ? 'selected' : ''}>
+                ${t.name} (${t.bando === 'right' ? 'Derecha' : 'Izquierda'}) · ${wonCount}/8 gimnasios
+              </option>`;
+            }).join('')}
+          </select>
+        </div>
+      ` : '';
+
       return `
         <div class="card">
           <h2>8 Gimnasios Instantáneos</h2>
           <div class="subinfo"><span>Tickets hoy: <strong>${coolActive ? '∞' : `${state.daily.gymTicketsLeft}/${LIMITS.gymTickets}`}</strong></span><span>${coolActive ? '⚡ Sin límites (1h)' : `Máx. ${LIMITS.gymRepeats} repeticiones/gimnasio`}</span></div>
+          ${retiredSelector}
           ${!a ? '<p style="font-size:0.82rem;color:var(--muted);">Elige bando en Crianza para competir.</p>' : ''}
           ${GYMS.map(g => {
             const name = bando === 'right' ? g.right : g.left;
             const used = state.daily.gymClearsToday[g.tier] || 0;
             const locked = !coolActive && a && g.tier > a.maxGymUnlocked;
             const prob = a ? gymWinChance(a.level, g.recLvl) : 0;
+            const wonBefore = a ? ensureLeaderProg(a.leaderId).wonGyms.includes(g.tier) : false;
             const disabled = !a || locked || (!coolActive && (state.daily.gymTicketsLeft <= 0 || used >= LIMITS.gymRepeats));
             return `
               <div class="gym-item ${locked ? 'locked' : ''}">
-                <div><div style="font-weight:800;font-size:0.88rem;">${locked ? '🔒 ' : ''}${g.tier}. ${name}</div><div class="gym-meta">Nv. rec: ${g.recLvl} · +${g.exp} EXP · +${g.coins} 🪙 · Hoy: ${coolActive ? '∞' : `${used}/${LIMITS.gymRepeats}`}</div></div>
+                <div><div style="font-weight:800;font-size:0.88rem;">${locked ? '🔒 ' : (wonBefore ? '✅ ' : '')}${g.tier}. ${name}</div><div class="gym-meta">Nv. rec: ${g.recLvl} · +${g.exp} EXP · +${g.coins} 🪙 · Hoy: ${coolActive ? '∞' : `${used}/${LIMITS.gymRepeats}`}</div></div>
                 <button class="btn-red" onclick="fightGym(${g.tier})" ${disabled ? 'disabled' : ''}>${!a ? 'Luchar' : (locked ? '🔒' : prob + '%')}</button>
               </div>
             `;
@@ -1966,8 +2055,8 @@
     function renderAposento() {
       return `
         <div class="card">
-          <h2>El Aposento (${state.aposento.length})</h2>
-          <p style="font-size:0.8rem;color:var(--muted);margin:0 0 10px;">Aquí se guardan sin límite todos los tiranos jubilados al Nivel 50. Toca una imagen para verla en grande y cambiar su variante.</p>
+          <h2>El Aposento (${state.aposento.length}/10)</h2>
+          <p style="font-size:0.8rem;color:var(--muted);margin:0 0 10px;">Aquí se guardan tus tiranos jubilados al Nivel 50. Toca una imagen para verla en grande y cambiar su variante.</p>
           ${state.aposento.length === 0
             ? '<p style="text-align:center;color:var(--muted);padding:20px 0;">Todavía no has jubilado ningún tirano.</p>'
             : state.aposento.map(u => {
@@ -2507,4 +2596,3 @@
   </script>
 </body>
 </html>
- 
