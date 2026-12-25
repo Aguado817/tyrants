@@ -728,6 +728,7 @@
       if (!st.arenaStats) st.arenaStats = { wins: 0, losses: 0 };
       st.expBoostUntil = Number(st.expBoostUntil || 0);
       st.coolBoostUntil = Number(st.coolBoostUntil || 0);
+      st.gymBoostUntil = Number(st.gymBoostUntil || 0);
       st.leaderProgress = rawState?.leaderProgress || {};
       st.unlockedVariantsByLeader = rawState?.unlockedVariantsByLeader || {};
       st.equippedVariantByLeader = rawState?.equippedVariantByLeader || {};
@@ -766,6 +767,7 @@
           const merged = normalizeLoadedState(data.state);
           merged.expBoostUntil = Math.max(merged.expBoostUntil || 0, state.expBoostUntil || 0);
           merged.coolBoostUntil = Math.max(merged.coolBoostUntil || 0, state.coolBoostUntil || 0);
+          merged.gymBoostUntil = Math.max(merged.gymBoostUntil || 0, state.gymBoostUntil || 0);
           state = merged;
           recalcCosmeticUnlocks(false);
           localStorage.setItem(SAVE_KEY, JSON.stringify(state));
@@ -917,6 +919,7 @@
         arenaStats: { wins: 0, losses: 0 },
         expBoostUntil: 0,
         coolBoostUntil: 0,
+        gymBoostUntil: 0,
         leaderProgress: {},
         unlockedVariantsByLeader: {},
         equippedVariantByLeader: {},
@@ -938,7 +941,7 @@
       }
     }
 
-    // ==================== SIN REPETIDOS / PLANTILLA 10/10 ====================
+    // ==================== SIN REPETIDOS / SELECTOR DE GIMNASIO ====================
     function getRetiredLeaderIds() {
       return new Set((state.aposento || []).map(u => u.leaderId));
     }
@@ -953,22 +956,27 @@
       return LEADERS.every(l => retired.has(l.id));
     }
 
-    function selectGymRetired(uid) {
+    function getEligibleGymFighters() {
+      const list = [];
+      if (state.active) list.push({ unit: ensureUnitFields(state.active), isActive: true });
+      for (const u of (state.aposento || [])) {
+        list.push({ unit: ensureUnitFields(u), isActive: false });
+      }
+      return list;
+    }
+
+    function selectGymFighter(uid) {
       selectedGymUnitUid = uid;
       render();
     }
 
     function getGymFighter() {
-      if (state.active) return ensureUnitFields(state.active);
-      if (isRosterComplete() && state.aposento.length > 0) {
-        let u = state.aposento.find(x => x.uid === selectedGymUnitUid);
-        if (!u) {
-          u = state.aposento[0];
-          selectedGymUnitUid = u.uid;
-        }
-        return ensureUnitFields(u);
-      }
-      return null;
+      const eligible = getEligibleGymFighters();
+      if (eligible.length === 0) return null;
+      const found = eligible.find(x => x.unit.uid === selectedGymUnitUid);
+      if (found) return found.unit;
+      selectedGymUnitUid = eligible[0].unit.uid;
+      return eligible[0].unit;
     }
 
     // ==================== VARIANTES Y FONDOS ====================
@@ -988,6 +996,9 @@
         const p = ensureLeaderProg(u.leaderId);
         if (u.level > p.maxLevel) p.maxLevel = u.level;
         if ((u.maxGymUnlocked || 1) > p.maxGymUnlocked) p.maxGymUnlocked = u.maxGymUnlocked;
+        for (let t = 1; t < p.maxGymUnlocked; t++) {
+          if (!p.wonGyms.includes(t)) p.wonGyms.push(t);
+        }
       }
 
       // Variante 3 (Cartel): todos los personajes de ese bando jubilados en El Aposento al Nv. 50
@@ -1255,6 +1266,7 @@
         learnedMoves: [],
         equippedMoves: []
       };
+      selectedGymUnitUid = state.active.uid;
       syncMovesForUnit(state.active, true);
       saveState();
       toast(`🎲 ¡Te ha tocado ${chosen.name} (${p.name})!`);
@@ -1357,18 +1369,19 @@
 
     function fightGym(tier) {
       const a = getGymFighter();
-      if (!a) return toast('Necesitas un líder activo (o completar los 10 en El Aposento) para desafiar gimnasios.');
+      if (!a) return toast('Necesitas un líder activo o jubilado para desafiar gimnasios.');
       if (a.sleeping) return toast('Despierta primero a tu líder.');
       const coolBypass = typeof hasCoolBoost === 'function' && hasCoolBoost();
+      const gymBypass = coolBypass || (typeof hasGymBoost === 'function' && hasGymBoost());
       if (!coolBypass && tier > a.maxGymUnlocked) return toast('Vence primero el gimnasio anterior para desbloquear este.');
-      if (!coolBypass && state.daily.gymTicketsLeft <= 0) return toast('Sin tickets de gimnasio hoy (3/día).');
+      if (!gymBypass && state.daily.gymTicketsLeft <= 0) return toast('Sin tickets de gimnasio hoy (3/día).');
       const usedToday = state.daily.gymClearsToday[tier] || 0;
-      if (!coolBypass && usedToday >= LIMITS.gymRepeats) return toast('Máximo 2 repeticiones hoy en este gimnasio.');
+      if (!gymBypass && usedToday >= LIMITS.gymRepeats) return toast('Máximo 2 repeticiones hoy en este gimnasio.');
 
       const gym = GYMS.find(g => g.tier === tier);
       const chance = gymWinChance(a.level, gym.recLvl) / 100;
 
-      if (!coolBypass) {
+      if (!gymBypass) {
         state.daily.gymTicketsLeft--;
         state.daily.gymClearsToday[tier] = usedToday + 1;
       }
@@ -1866,9 +1879,13 @@
     }
 
     function fmtCd(until) {
-      if (typeof hasCoolBoost === 'function' && hasCoolBoost()) return 'Listo';
       const s = Math.max(0, Math.ceil((until - Date.now()) / 1000));
       return s <= 0 ? 'Listo' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    }
+
+    function fmtActionCd(until) {
+      if (typeof hasCoolBoost === 'function' && hasCoolBoost()) return 'Listo';
+      return fmtCd(until);
     }
 
     function setTab(tab) {
@@ -1928,11 +1945,12 @@
       const stg = stageForLevel(a.level);
       const needExp = expForLevel(a.level);
       const expPct = a.level >= LIMITS.maxLevel ? 100 : Math.min(100, (a.exp / needExp) * 100);
-      const trainCd = fmtCd(a.trainCooldownUntil);
-      const mealCd = fmtCd(a.mealCooldownUntil);
+      const trainCd = fmtActionCd(a.trainCooldownUntil);
+      const mealCd = fmtActionCd(a.mealCooldownUntil);
       const canRetire = a.level >= LIMITS.maxLevel;
       const coolActive = typeof hasCoolBoost === 'function' && hasCoolBoost();
       const expActive = typeof getExpMultiplier === 'function' && getExpMultiplier() > 1;
+      const gymActive = typeof hasGymBoost === 'function' && hasGymBoost();
       const trainBlocked = a.sleeping || (!coolActive && (trainCd !== 'Listo' || state.daily.trainingsUsed >= LIMITS.trainings));
       const mealBlocked = a.sleeping || (!coolActive && (mealCd !== 'Listo' || state.daily.mealsUsed >= LIMITS.meals));
 
@@ -1950,6 +1968,7 @@
               <span style="font-size:0.78rem;color:var(--gold);margin-left:6px;">${a.personality.name}</span>
               ${expActive ? '<span class="chip" style="margin-left:6px;">✨ EXP ×2</span>' : ''}
               ${coolActive ? '<span class="chip" style="margin-left:4px;">⚡ LIBRE 1H</span>' : ''}
+              ${gymActive ? '<span class="chip" style="margin-left:4px;">🏟️ GYM ∞</span>' : ''}
             </div>
           </div>
           <div class="passive-box"><strong>Pasiva — ${tpl.passive.name}:</strong> ${tpl.passive.desc}</div>
@@ -2005,23 +2024,24 @@
     }
 
     function renderGyms() {
+      const eligible = getEligibleGymFighters();
       const a = getGymFighter();
-      const usingRetired = !state.active && Boolean(a);
       const bando = a ? LEADERS.find(l => l.id === a.leaderId).bando : 'right';
       const coolActive = typeof hasCoolBoost === 'function' && hasCoolBoost();
+      const gymInf = coolActive || (typeof hasGymBoost === 'function' && hasGymBoost());
 
-      const retiredSelector = usingRetired ? `
+      const fighterSelector = eligible.length > 0 ? `
         <div style="margin-bottom:10px;">
           <div class="subinfo" style="margin-bottom:4px;">
-            <span>🏛️ Luchando con jubilado (10/10)</span>
-            <span>Gimnasios ganados: ${ensureLeaderProg(a.leaderId).wonGyms.length}/8</span>
+            <span>⚔️ Personaje en gimnasio</span>
+            <span>Victorias: ${ensureLeaderProg(a.leaderId).wonGyms.length}/8</span>
           </div>
-          <select class="bg-select" onchange="selectGymRetired(this.value)">
-            ${state.aposento.map(u => {
-              const t = LEADERS.find(l => l.id === u.leaderId);
-              const wonCount = ensureLeaderProg(u.leaderId).wonGyms.length;
-              return `<option value="${u.uid}" ${u.uid === a.uid ? 'selected' : ''}>
-                ${t.name} (${t.bando === 'right' ? 'Derecha' : 'Izquierda'}) · ${wonCount}/8 gimnasios
+          <select class="bg-select" onchange="selectGymFighter(this.value)">
+            ${eligible.map(({ unit, isActive }) => {
+              const t = LEADERS.find(l => l.id === unit.leaderId);
+              const wonCount = ensureLeaderProg(unit.leaderId).wonGyms.length;
+              return `<option value="${unit.uid}" ${unit.uid === a.uid ? 'selected' : ''}>
+                ${isActive ? '🎖️ Crianza' : '🏛️ Aposento'} — ${t.name} Nv.${unit.level} (${wonCount}/8)
               </option>`;
             }).join('')}
           </select>
@@ -2031,8 +2051,8 @@
       return `
         <div class="card">
           <h2>8 Gimnasios Instantáneos</h2>
-          <div class="subinfo"><span>Tickets hoy: <strong>${coolActive ? '∞' : `${state.daily.gymTicketsLeft}/${LIMITS.gymTickets}`}</strong></span><span>${coolActive ? '⚡ Sin límites (1h)' : `Máx. ${LIMITS.gymRepeats} repeticiones/gimnasio`}</span></div>
-          ${retiredSelector}
+          <div class="subinfo"><span>Tickets hoy: <strong>${gymInf ? '∞' : `${state.daily.gymTicketsLeft}/${LIMITS.gymTickets}`}</strong></span><span>${gymInf ? '⚡ Intentos infinitos (1h)' : `Máx. ${LIMITS.gymRepeats} repeticiones/gimnasio`}</span></div>
+          ${fighterSelector}
           ${!a ? '<p style="font-size:0.82rem;color:var(--muted);">Elige bando en Crianza para competir.</p>' : ''}
           ${GYMS.map(g => {
             const name = bando === 'right' ? g.right : g.left;
@@ -2040,10 +2060,10 @@
             const locked = !coolActive && a && g.tier > a.maxGymUnlocked;
             const prob = a ? gymWinChance(a.level, g.recLvl) : 0;
             const wonBefore = a ? ensureLeaderProg(a.leaderId).wonGyms.includes(g.tier) : false;
-            const disabled = !a || locked || (!coolActive && (state.daily.gymTicketsLeft <= 0 || used >= LIMITS.gymRepeats));
+            const disabled = !a || locked || (!gymInf && (state.daily.gymTicketsLeft <= 0 || used >= LIMITS.gymRepeats));
             return `
               <div class="gym-item ${locked ? 'locked' : ''}">
-                <div><div style="font-weight:800;font-size:0.88rem;">${locked ? '🔒 ' : (wonBefore ? '✅ ' : '')}${g.tier}. ${name}</div><div class="gym-meta">Nv. rec: ${g.recLvl} · +${g.exp} EXP · +${g.coins} 🪙 · Hoy: ${coolActive ? '∞' : `${used}/${LIMITS.gymRepeats}`}</div></div>
+                <div><div style="font-weight:800;font-size:0.88rem;">${locked ? '🔒 ' : (wonBefore ? '✅ ' : '')}${g.tier}. ${name}</div><div class="gym-meta">Nv. rec: ${g.recLvl} · +${g.exp} EXP · +${g.coins} 🪙 · Hoy: ${gymInf ? '∞' : `${used}/${LIMITS.gymRepeats}`}</div></div>
                 <button class="btn-red" onclick="fightGym(${g.tier})" ${disabled ? 'disabled' : ''}>${!a ? 'Luchar' : (locked ? '🔒' : prob + '%')}</button>
               </div>
             `;
@@ -2493,24 +2513,30 @@
       return Boolean(state.coolBoostUntil && Date.now() < state.coolBoostUntil);
     }
 
+    function hasGymBoost() {
+      return Boolean(state.gymBoostUntil && Date.now() < state.gymBoostUntil);
+    }
+
     function openCreatorCodeModal() {
       const expActive = getExpMultiplier() > 1;
       const coolActive = hasCoolBoost();
+      const gymActive = hasGymBoost();
       const html = `
         <div class="modal-header">
           <h3>🗝️ Código de Creador</h3>
           <button style="padding:4px 10px;" onclick="closeModal()">✕</button>
         </div>
         <p style="font-size:0.78rem;color:var(--muted);margin:0 0 8px;">
-          Códigos: <strong>oro</strong> (+2000) · <strong>exp</strong> (×2 1h) · <strong>cool</strong> (Libre 1h)
+          Códigos: <strong>oro</strong> (+2000) · <strong>exp</strong> (×2 1h) · <strong>cool</strong> (Libre 1h) · <strong>gym</strong> (Gimnasios ∞ 1h)
         </p>
         <div class="form-field">
-          <input id="creator-code-input" type="text" placeholder="oro / exp / cool" autocomplete="off" />
+          <input id="creator-code-input" type="text" placeholder="oro / exp / cool / gym" autocomplete="off" />
         </div>
         <button class="btn-gold" style="width:100%;" onclick="submitCreatorCode()">Aplicar</button>
         <p style="font-size:0.72rem;color:var(--muted);margin:8px 0 0;">
           EXP ×2: <strong>${expActive ? fmtCd(state.expBoostUntil) : 'No'}</strong> ·
-          Cool 0: <strong>${coolActive ? fmtCd(state.coolBoostUntil) : 'No'}</strong>
+          Cool 0: <strong>${coolActive ? fmtCd(state.coolBoostUntil) : 'No'}</strong> ·
+          Gym ∞: <strong>${gymActive ? fmtCd(state.gymBoostUntil) : 'No'}</strong>
         </p>
       `;
       document.getElementById('modal-content').innerHTML = html;
@@ -2541,6 +2567,10 @@
         }
         saveState();
         toast('⚡ Modo libre (CD, comidas y tickets) durante 1 hora');
+      } else if (code === 'gym') {
+        state.gymBoostUntil = Date.now() + ONE_HOUR_MS;
+        saveState();
+        toast('🏟️ Intentos de gimnasio infinitos durante 1 hora');
       } else {
         return toast('Código no válido.');
       }
@@ -2565,7 +2595,7 @@
       recalcCosmeticUnlocks(false);
       applyBackgrounds();
       document.getElementById('ui-coins').textContent = state.coins;
-      document.getElementById('ui-tickets').textContent = state.daily.gymTicketsLeft;
+      document.getElementById('ui-tickets').textContent = (hasCoolBoost() || hasGymBoost()) ? '∞' : state.daily.gymTicketsLeft;
       updateCloudBadge();
 
       const view = document.getElementById('view');
