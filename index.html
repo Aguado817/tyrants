@@ -33,7 +33,7 @@
       background-color: #0d0f12;
       background-image:
         linear-gradient(var(--bg-overlay), rgba(10, 8, 10, 0.86)),
-        url('sprites/bg_worldwar.jpeg');
+        var(--bg-image, url('sprites/bg_worldwar.jpeg'));
       background-size: cover;
       background-position: center;
       background-attachment: fixed;
@@ -153,9 +153,15 @@
       justify-content: center;
       min-height: 205px;
       border-radius: 10px;
-      background: radial-gradient(circle at 50% 75%, rgba(232, 184, 75, 0.16), rgba(0, 0, 0, 0.35) 70%);
+      background-color: rgba(0, 0, 0, 0.45);
+      background-image:
+        linear-gradient(rgba(10, 9, 12, 0.28), rgba(10, 9, 12, 0.58)),
+        var(--stage-bg, url('sprites/bg_worldwar.jpeg'));
+      background-size: cover;
+      background-position: center;
       border: 1px solid rgba(255,255,255,0.08);
       padding: 12px;
+      overflow: hidden;
     }
     .stage-sprite {
       width: 146px;
@@ -163,9 +169,87 @@
       object-fit: contain;
       image-rendering: pixelated;
       filter: drop-shadow(0 8px 6px rgba(0,0,0,0.65));
-      transition: transform 0.2s ease;
+      transition: transform 0.2s ease, filter 0.2s ease;
     }
     .stage-sprite.sleeping { filter: brightness(0.65) drop-shadow(0 8px 6px rgba(0,0,0,0.65)); }
+
+    /* 4 Variantes de personaje */
+    .variant-0 { /* Estándar */ }
+    .variant-1 { filter: grayscale(100%) contrast(1.12) drop-shadow(0 8px 6px rgba(0,0,0,0.65)) !important; }
+    .variant-2 { filter: contrast(1.08) saturate(1.18) drop-shadow(0 0 10px rgba(232,184,75,0.6)) !important; }
+    .variant-3.bando-right-fx { filter: hue-rotate(190deg) saturate(1.25) contrast(1.08) drop-shadow(0 8px 6px rgba(0,0,0,0.65)) !important; }
+    .variant-3.bando-left-fx  { filter: hue-rotate(-15deg) saturate(1.3) contrast(1.1) drop-shadow(0 8px 6px rgba(0,0,0,0.65)) !important; }
+    .stage-sprite.sleeping.variant-1 { filter: grayscale(100%) brightness(0.65) contrast(1.12) !important; }
+    .stage-sprite.sleeping.variant-2 { filter: brightness(0.72) saturate(1.1) !important; }
+
+    /* Acordeón de Aspecto, Variantes y Fondos */
+    .variant-accordion {
+      margin-top: 8px;
+      background: rgba(0, 0, 0, 0.42);
+      border: 1px solid rgba(232, 184, 75, 0.35);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .variant-summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 9px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--gold);
+      user-select: none;
+    }
+    .variant-summary::-webkit-details-marker { display: none; }
+    .variant-summary::after {
+      content: "▾";
+      font-size: 0.9rem;
+      transition: transform 0.2s ease;
+    }
+    .variant-accordion[open] .variant-summary::after { transform: rotate(180deg); }
+    .variant-pill {
+      font-size: 0.7rem;
+      color: var(--text);
+      background: rgba(232,184,75,0.16);
+      border: 1px solid rgba(232,184,75,0.35);
+      padding: 2px 7px;
+      border-radius: 999px;
+      margin-left: auto;
+      margin-right: 8px;
+    }
+    .variant-body {
+      padding: 10px 12px 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .variant-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: rgba(0,0,0,0.35);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-size: 0.76rem;
+    }
+    .variant-req { color: var(--muted); font-size: 0.68rem; margin-top: 2px; }
+    .bg-select {
+      width: 100%;
+      background: rgba(18,16,20,0.95);
+      color: var(--text);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-size: 0.78rem;
+      font-family: inherit;
+    }
+    .btn-sm { padding: 5px 8px; font-size: 0.72rem; }
+
     .stage-badge {
       position: absolute;
       top: 8px;
@@ -550,6 +634,8 @@
       { key: 'spd',   short: 'Golpe',  name: 'Golpe de Mano',  icon: '⚡' }
     ];
 
+    const VARIANT_NAMES = ['Estándar', 'Archivo B/N', 'Gala', 'Cartel'];
+
     const MOVES = {
       golpe_mesa:    { id: 'golpe_mesa',    name: 'Golpe en la Mesa',        cat: 'fis', pow: 45,  pp: 15, prio: 0,  desc: 'Ataque físico básico directo.' },
       arenga:        { id: 'arenga',        name: 'Arenga de Balcón',        cat: 'esp', pow: 45,  pp: 15, prio: 0,  desc: 'Discurso encendido de daño especial.' },
@@ -642,6 +728,12 @@
       if (!st.arenaStats) st.arenaStats = { wins: 0, losses: 0 };
       st.expBoostUntil = Number(st.expBoostUntil || 0);
       st.coolBoostUntil = Number(st.coolBoostUntil || 0);
+      st.leaderProgress = rawState?.leaderProgress || {};
+      st.unlockedVariantsByLeader = rawState?.unlockedVariantsByLeader || {};
+      st.equippedVariantByLeader = rawState?.equippedVariantByLeader || {};
+      st.cartelUnlockedByFaction = { right: false, left: false, ...(rawState?.cartelUnlockedByFaction || {}) };
+      st.unlockedBgIds = Array.from(new Set(['default', ...(rawState?.unlockedBgIds || [])]));
+      st.equippedBgId = rawState?.equippedBgId || 'default';
       return st;
     }
 
@@ -675,6 +767,7 @@
           merged.expBoostUntil = Math.max(merged.expBoostUntil || 0, state.expBoostUntil || 0);
           merged.coolBoostUntil = Math.max(merged.coolBoostUntil || 0, state.coolBoostUntil || 0);
           state = merged;
+          recalcCosmeticUnlocks(false);
           localStorage.setItem(SAVE_KEY, JSON.stringify(state));
           cloudStatus = 'Sincronizado';
           toast(mode === 'pull' ? '☁️ Partida descargada desde la nube.' : '☁️ Partida cargada desde tu cuenta.');
@@ -777,6 +870,7 @@
     let currentTab = 'raise';
     let selectedTeamUids = [];
     let battle = null;
+    let accordionOpenByKey = {};
 
     function zeroStats() { return { hp: 0, atk: 0, def: 0, spAtk: 0, spd: 0 }; }
 
@@ -821,7 +915,13 @@
         aposento: [],
         arenaStats: { wins: 0, losses: 0 },
         expBoostUntil: 0,
-        coolBoostUntil: 0
+        coolBoostUntil: 0,
+        leaderProgress: {},
+        unlockedVariantsByLeader: {},
+        equippedVariantByLeader: {},
+        cartelUnlockedByFaction: { right: false, left: false },
+        unlockedBgIds: ['default'],
+        equippedBgId: 'default'
       };
     }
 
@@ -837,7 +937,187 @@
       }
     }
 
+    // ==================== VARIANTES Y FONDOS ====================
+    function ensureLeaderProg(leaderId) {
+      if (!state.leaderProgress[leaderId]) {
+        state.leaderProgress[leaderId] = { maxLevel: 0, maxGymUnlocked: 1, wonGyms: [] };
+      }
+      const p = state.leaderProgress[leaderId];
+      if (!p.wonGyms) p.wonGyms = [];
+      if (!p.maxGymUnlocked) p.maxGymUnlocked = 1;
+      return p;
+    }
+
+    function recalcCosmeticUnlocks(notify = true) {
+      const allUnits = [...(state.aposento || []), ...(state.active ? [state.active] : [])];
+      for (const u of allUnits) {
+        const p = ensureLeaderProg(u.leaderId);
+        if (u.level > p.maxLevel) p.maxLevel = u.level;
+        if ((u.maxGymUnlocked || 1) > p.maxGymUnlocked) p.maxGymUnlocked = u.maxGymUnlocked;
+      }
+
+      // Variante 3 (Cartel): todos los personajes de ese bando jubilados en El Aposento al Nv. 50
+      for (const bando of ['right', 'left']) {
+        const factionLeaders = LEADERS.filter(l => l.bando === bando);
+        const allRetired50 = factionLeaders.every(l =>
+          (state.aposento || []).some(u => u.leaderId === l.id && u.level >= LIMITS.maxLevel)
+        );
+        if (allRetired50 && !state.cartelUnlockedByFaction[bando]) {
+          state.cartelUnlockedByFaction[bando] = true;
+          if (notify) toast(`🎨 ¡Variante Cartel desbloqueada para todo el bando ${bando === 'right' ? 'Derecha' : 'Izquierda'}!`);
+        }
+      }
+
+      for (const l of LEADERS) {
+        const p = ensureLeaderProg(l.id);
+        const set = new Set([0, ...(state.unlockedVariantsByLeader[l.id] || [])]);
+
+        // Variante 1 (Archivo B/N): Nv. 30 + 4 gimnasios desbloqueados con ese personaje
+        if (p.maxLevel >= 30 && p.maxGymUnlocked >= 4) {
+          if (!set.has(1) && notify) toast(`🎞️ ¡Archivo B/N desbloqueado para ${l.name}!`);
+          set.add(1);
+        }
+
+        // Variante 2 (Gala): Nv. 50 + 1 victoria en todos los gimnasios con ese personaje
+        const allGymsWon = GYMS.every(g => p.wonGyms.includes(g.tier));
+        if (p.maxLevel >= LIMITS.maxLevel && allGymsWon) {
+          if (!set.has(2) && notify) toast(`✨ ¡Gala desbloqueada para ${l.name}!`);
+          set.add(2);
+        }
+
+        // Variante 3 (Cartel)
+        if (state.cartelUnlockedByFaction[l.bando]) set.add(3);
+
+        state.unlockedVariantsByLeader[l.id] = Array.from(set).sort();
+
+        // Fondo personalizado al llegar a Nv. 50 con el personaje
+        const bgId = 'leader_' + l.id;
+        if (p.maxLevel >= LIMITS.maxLevel && !state.unlockedBgIds.includes(bgId)) {
+          state.unlockedBgIds.push(bgId);
+          if (notify) toast(`🖼️ ¡Fondo personalizado de ${l.name} desbloqueado!`);
+        }
+      }
+    }
+
+    function isVariantUnlocked(leaderId, variantId) {
+      if (variantId === 0) return true;
+      const tpl = LEADERS.find(l => l.id === leaderId);
+      if (variantId === 3 && tpl && state.cartelUnlockedByFaction[tpl.bando]) return true;
+      return (state.unlockedVariantsByLeader[leaderId] || []).includes(variantId);
+    }
+
+    function getEquippedVariant(leaderId) {
+      const v = state.equippedVariantByLeader[leaderId] ?? 0;
+      return isVariantUnlocked(leaderId, v) ? v : 0;
+    }
+
+    function variantClass(leaderId, sleeping = false) {
+      const tpl = LEADERS.find(l => l.id === leaderId);
+      const v = getEquippedVariant(leaderId);
+      const bandoFx = tpl?.bando === 'right' ? 'bando-right-fx' : 'bando-left-fx';
+      return `variant-${v} ${bandoFx} ${sleeping ? 'sleeping' : ''}`.trim();
+    }
+
+    function equipVariant(leaderId, variantId, previewUid = null) {
+      if (!isVariantUnlocked(leaderId, variantId)) {
+        return toast('Aún no cumples los requisitos de esta variante.');
+      }
+      state.equippedVariantByLeader[leaderId] = variantId;
+      saveState();
+      toast(`👔 ${LEADERS.find(l => l.id === leaderId).name}: ${VARIANT_NAMES[variantId]} equipada.`);
+      render();
+      if (previewUid) openSpritePreview(previewUid);
+    }
+
+    function bgUrlForId(bgId) {
+      if (bgId && bgId.startsWith('leader_')) {
+        const id = bgId.replace('leader_', '');
+        return `sprites/bg_${id}.jpg`;
+      }
+      return 'sprites/bg_worldwar.jpeg';
+    }
+
+    function equipBackground(bgId) {
+      if (!state.unlockedBgIds.includes(bgId)) return toast('Ese fondo aún no está desbloqueado.');
+      state.equippedBgId = bgId;
+      saveState();
+      toast('🖼️ Fondo de crianza actualizado.');
+      render();
+    }
+
+    function applyBackgrounds() {
+      const bgId = state.unlockedBgIds.includes(state.equippedBgId) ? state.equippedBgId : 'default';
+      const url = bgUrlForId(bgId);
+      const fallback = "url('sprites/bg_worldwar.jpeg')";
+      const val = bgId === 'default' ? fallback : `url('${url}'), ${fallback}`;
+      document.documentElement.style.setProperty('--bg-image', val);
+      document.documentElement.style.setProperty('--stage-bg', val);
+    }
+
+    function renderAppearanceAccordion(leaderId, contextKey, includeBgSelector, previewUid = null) {
+      const tpl = LEADERS.find(l => l.id === leaderId);
+      const p = ensureLeaderProg(leaderId);
+      const equipped = getEquippedVariant(leaderId);
+      const isOpen = !!accordionOpenByKey[contextKey];
+
+      const reqText = (v) => {
+        if (v === 0) return 'Base inicial';
+        if (v === 1) return `Nv. 30 + 4 gimnasios desbloqueados (${Math.min(p.maxLevel, 30)}/30 · ${Math.min(p.maxGymUnlocked, 4)}/4)`;
+        if (v === 2) return `Nv. 50 + 1 victoria en los 8 gimnasios (${Math.min(p.maxLevel, 50)}/50 · ${p.wonGyms.length}/8)`;
+        return `Todo el bando ${tpl.bando === 'right' ? 'Derecha' : 'Izquierda'} jubilado al Nv. 50`;
+      };
+
+      const bgHtml = includeBgSelector ? `
+        <div style="margin-top:4px;">
+          <div class="subinfo" style="margin-bottom:4px;">
+            <span>🖼️ Fondo de crianza</span>
+            <span>${state.unlockedBgIds.length - 1}/${LEADERS.length} líderes</span>
+          </div>
+          <select class="bg-select" onchange="equipBackground(this.value)">
+            <option value="default" ${state.equippedBgId === 'default' ? 'selected' : ''}>Base — Guerra Mundial (desbloqueado)</option>
+            ${LEADERS.map(l => {
+              const bgId = 'leader_' + l.id;
+              const unlocked = state.unlockedBgIds.includes(bgId);
+              return `<option value="${bgId}" ${state.equippedBgId === bgId ? 'selected' : ''} ${unlocked ? '' : 'disabled'}>
+                ${l.name} — ${unlocked ? 'Desbloqueado' : 'Bloqueado (Nv. 50)'}
+              </option>`;
+            }).join('')}
+          </select>
+        </div>
+      ` : '';
+
+      const uidArg = previewUid ? `'${previewUid}'` : 'null';
+
+      return `
+        <details class="variant-accordion" data-acc-key="${contextKey}" ${isOpen ? 'open' : ''} ontoggle="accordionOpenByKey['${contextKey}'] = this.open">
+          <summary class="variant-summary">
+            <span>Aspecto y variantes</span>
+            <span class="variant-pill">${VARIANT_NAMES[equipped]}</span>
+          </summary>
+          <div class="variant-body">
+            ${[0, 1, 2, 3].map(v => {
+              const unlocked = isVariantUnlocked(leaderId, v);
+              const active = equipped === v;
+              return `
+                <div class="variant-row">
+                  <div>
+                    <strong>${VARIANT_NAMES[v]}</strong>
+                    <div class="variant-req">${reqText(v)}</div>
+                  </div>
+                  <button class="btn-sm ${active ? 'btn-gold' : ''}" onclick="equipVariant('${leaderId}', ${v}, ${uidArg})" ${unlocked ? '' : 'disabled'}>
+                    ${active ? 'Equipado' : (unlocked ? 'Equipar' : 'Bloqueada')}
+                  </button>
+                </div>
+              `;
+            }).join('')}
+            ${bgHtml}
+          </div>
+        </details>
+      `;
+    }
+
     function saveState() {
+      recalcCosmeticUnlocks(true);
       localStorage.setItem(SAVE_KEY, JSON.stringify(state));
       if (sb && cloudUser) syncCloud('push');
     }
@@ -1061,6 +1341,10 @@
           a.maxGymUnlocked = tier + 1;
           unlockMsg = ` 🔓 ¡Gimnasio ${tier + 1} desbloqueado!`;
         }
+        const prog = ensureLeaderProg(a.leaderId);
+        if (!prog.wonGyms.includes(tier)) prog.wonGyms.push(tier);
+        if (a.maxGymUnlocked > prog.maxGymUnlocked) prog.maxGymUnlocked = a.maxGymUnlocked;
+
         addExp(a, gym.exp);
         toast(`🏆 ¡Victoria en Gimnasio ${tier}! +${Math.round(gym.exp * getExpMultiplier())} EXP y +${gym.coins}🪙.${unlockMsg}`);
       } else {
@@ -1174,9 +1458,10 @@
       const stg = stageForLevel(u.level);
       document.getElementById('modal-content').innerHTML = `
         <div class="modal-header"><h3>${tpl.name} · Nv. ${u.level}</h3><button style="padding:4px 10px;" onclick="closeModal()">✕</button></div>
-        <div class="sprite-preview-stage"><img class="sprite-preview-img" src="${spriteUrl(u.leaderId, u.level)}" alt="${tpl.name}" /></div>
+        <div class="sprite-preview-stage"><img class="sprite-preview-img ${variantClass(u.leaderId, false)}" src="${spriteUrl(u.leaderId, u.level)}" alt="${tpl.name}" /></div>
         <div class="subinfo"><span>Etapa ${stg} (${stageTitle(stg)})</span><span>${tpl.bando === 'right' ? 'Derecha' : 'Izquierda'} · ${u.personality.name}</span></div>
         <div class="passive-box"><strong>Pasiva — ${tpl.passive.name}:</strong> ${tpl.passive.desc}</div>
+        ${renderAppearanceAccordion(u.leaderId, 'preview_' + u.uid, false, u.uid)}
       `;
       document.getElementById('modal').classList.add('open');
     }
@@ -1589,7 +1874,7 @@
           <div class="stage">
             <span class="stage-badge ${tpl.bando === 'right' ? 'bando-right' : 'bando-left'}">${tpl.bando === 'right' ? 'Derecha' : 'Izquierda'} · ${stageTitle(stg)}</span>
             <span class="stage-lvl">Nv. ${a.level}/${LIMITS.maxLevel}</span>
-            <img class="stage-sprite ${a.sleeping ? 'sleeping' : ''}" src="${spriteUrl(a.leaderId, a.level)}" alt="${tpl.name}" />
+            <img class="stage-sprite ${variantClass(a.leaderId, a.sleeping)}" src="${spriteUrl(a.leaderId, a.level)}" alt="${tpl.name}" />
             ${a.sleeping ? '<div class="sleep-tag">💤 Durmiendo (+3%/min)</div>' : ''}
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
@@ -1601,6 +1886,7 @@
             </div>
           </div>
           <div class="passive-box"><strong>Pasiva — ${tpl.passive.name}:</strong> ${tpl.passive.desc}</div>
+          ${renderAppearanceAccordion(a.leaderId, 'raise_' + a.uid, true)}
           <div class="bars">
             <div class="bar-row"><span class="bar-label">EXP</span><div class="bar-track"><div class="bar-fill fill-exp" style="width:${expPct}%"></div></div><span class="bar-val">${canRetire ? 'MAX' : `${a.exp}/${needExp}`}</span></div>
             <div class="bar-row"><span class="bar-label">Hambre</span><div class="bar-track"><div class="bar-fill fill-hunger" style="width:${a.hunger}%"></div></div><span class="bar-val">${Math.round(a.hunger)}%</span></div>
@@ -1681,7 +1967,7 @@
       return `
         <div class="card">
           <h2>El Aposento (${state.aposento.length})</h2>
-          <p style="font-size:0.8rem;color:var(--muted);margin:0 0 10px;">Aquí se guardan sin límite todos los tiranos jubilados al Nivel 50. Toca una imagen para verla en grande.</p>
+          <p style="font-size:0.8rem;color:var(--muted);margin:0 0 10px;">Aquí se guardan sin límite todos los tiranos jubilados al Nivel 50. Toca una imagen para verla en grande y cambiar su variante.</p>
           ${state.aposento.length === 0
             ? '<p style="text-align:center;color:var(--muted);padding:20px 0;">Todavía no has jubilado ningún tirano.</p>'
             : state.aposento.map(u => {
@@ -1691,7 +1977,7 @@
                 return `
                   <div class="aposento-item">
                     <div class="aposento-top">
-                      <img src="${spriteUrl(u.leaderId, u.level)}" alt="${tpl.name}" onclick="event.stopPropagation(); openSpritePreview('${u.uid}')" />
+                      <img class="${variantClass(u.leaderId, false)}" src="${spriteUrl(u.leaderId, u.level)}" alt="${tpl.name}" onclick="event.stopPropagation(); openSpritePreview('${u.uid}')" />
                       <div style="flex:1;">
                         <div style="font-weight:800;">${tpl.name} <span style="color:var(--gold);font-size:0.8rem;">Nv.${u.level}</span></div>
                         <div style="font-size:0.74rem;color:var(--muted);">${u.personality.name} · ${tpl.bando === 'right' ? 'Derecha' : 'Izquierda'} · ${tpl.passive.name}</div>
@@ -1778,21 +2064,9 @@
 
     // ==================== PVP POR CÓDIGO DE SALA (REALTIME) ====================
     let pvp = {
-      code: '',
-      role: null,
-      channel: null,
-      status: 'idle',
-      myTeam: null,
-      mySyn: null,
-      oppTeam: null,
-      oppSyn: null,
-      oppName: 'Rival',
-      myReady: false,
-      oppReady: false,
-      myChoice: null,
-      oppChoice: null,
-      turn: 0,
-      lastAction: ''
+      code: '', role: null, channel: null, status: 'idle',
+      myTeam: null, mySyn: null, oppTeam: null, oppSyn: null, oppName: 'Rival',
+      myReady: false, oppReady: false, myChoice: null, oppChoice: null, turn: 0, lastAction: ''
     };
 
     function genRoomCode() {
@@ -1804,30 +2078,20 @@
       return units.map(u => {
         ensureUnitFields(u);
         return {
-          uid: u.uid,
-          leaderId: u.leaderId,
-          level: u.level,
-          personality: u.personality,
-          bonusStats: u.bonusStats,
-          equippedMoves: [...u.equippedMoves]
+          uid: u.uid, leaderId: u.leaderId, level: u.level,
+          personality: u.personality, bonusStats: u.bonusStats, equippedMoves: [...u.equippedMoves]
         };
       });
     }
 
     function leavePvpRoom(silent = false) {
-      if (pvp.channel && sb) {
-        sb.removeChannel(pvp.channel);
-      }
+      if (pvp.channel && sb) sb.removeChannel(pvp.channel);
       pvp = {
         code: '', role: null, channel: null, status: 'idle',
         myTeam: null, mySyn: null, oppTeam: null, oppSyn: null, oppName: 'Rival',
-        myReady: false, oppReady: false, myChoice: null, oppChoice: null,
-        turn: 0, lastAction: ''
+        myReady: false, oppReady: false, myChoice: null, oppChoice: null, turn: 0, lastAction: ''
       };
-      if (!silent) {
-        toast('Saliste de la sala PvP.');
-        render();
-      }
+      if (!silent) { toast('Saliste de la sala PvP.'); render(); }
     }
 
     function bindPvpChannel(code) {
@@ -1835,16 +2099,12 @@
       if (pvp.channel) sb.removeChannel(pvp.channel);
 
       const myName = cloudUser?.email ? cloudUser.email.split('@')[0] : 'Tirano';
-      const channel = sb.channel(`tyrants_pvp_${code}`, {
-        config: { broadcast: { self: false } }
-      });
+      const channel = sb.channel(`tyrants_pvp_${code}`, { config: { broadcast: { self: false } } });
 
       channel
         .on('broadcast', { event: 'hello' }, ({ payload }) => {
           pvp.oppName = payload?.name || 'Rival';
-          if (pvp.myReady) {
-            sendPvpEvent('team_ready', { name: myName, team: pvp.myTeam, syn: pvp.mySyn });
-          }
+          if (pvp.myReady) sendPvpEvent('team_ready', { name: myName, team: pvp.myTeam, syn: pvp.mySyn });
           render();
         })
         .on('broadcast', { event: 'team_ready' }, ({ payload }) => {
@@ -1867,9 +2127,7 @@
           render();
         })
         .subscribe((status) => {
-          if (status === 'SUBSCRIBED') {
-            sendPvpEvent('hello', { name: myName });
-          }
+          if (status === 'SUBSCRIBED') sendPvpEvent('hello', { name: myName });
         });
 
       pvp.channel = channel;
@@ -2087,7 +2345,7 @@
                   const sel = selectedTeamUids.includes(u.uid);
                   return `
                     <div class="aposento-item ${sel ? 'selected' : ''}" style="cursor:pointer;" onclick="toggleSelectTeam('${u.uid}')">
-                      <div class="aposento-top"><img src="${spriteUrl(u.leaderId, u.level)}" alt="${tpl.name}" /><div style="flex:1;"><div style="font-weight:800;">${sel ? '✅ ' : ''}${tpl.name} <span style="color:var(--gold);font-size:0.78rem;">Nv.${u.level}</span></div><div style="font-size:0.72rem;color:var(--muted);">${u.personality.name} · ${tpl.passive.name}</div></div></div>
+                      <div class="aposento-top"><img class="${variantClass(u.leaderId, false)}" src="${spriteUrl(u.leaderId, u.level)}" alt="${tpl.name}" /><div style="flex:1;"><div style="font-weight:800;">${sel ? '✅ ' : ''}${tpl.name} <span style="color:var(--gold);font-size:0.78rem;">Nv.${u.level}</span></div><div style="font-size:0.72rem;color:var(--muted);">${u.personality.name} · ${tpl.passive.name}</div></div></div>
                     </div>
                   `;
                 }).join('')
@@ -2108,7 +2366,7 @@
           <div class="subinfo"><span>Tu sinergia: <strong>${battle.pSyn.desc}</strong></span><span>Rival: <strong>${battle.eSyn.desc}</strong></span></div>
           <div class="arena-field">
             <div class="fighter-row enemy"><img class="fighter-sprite" src="${spriteUrl(e.leaderId, e.level)}" alt="${e.name}" /><div class="fighter-hud"><div class="fighter-name"><span>${e.name} <small style="color:var(--muted);">Nv.${e.level}</small></span><div class="team-dots">${battle.eTeam.map(u => `<span class="dot ${u.hp <= 0 ? 'ko' : ''}"></span>`).join('')}</div></div><div class="bar-track"><div class="bar-fill fill-hp ${hpClass(e)}" style="width:${ePct}%"></div></div><div style="font-size:0.72rem;margin-top:3px;display:flex;justify-content:space-between;"><span>${e.hp}/${e.maxHp} PS</span><span style="color:var(--gold);">${e.passive.name}</span></div><div class="status-line">${renderStatusBadges(e)}</div></div></div>
-            <div class="fighter-row"><img class="fighter-sprite" src="${spriteUrl(p.leaderId, p.level)}" alt="${p.name}" /><div class="fighter-hud"><div class="fighter-name"><span>${p.name} <small style="color:var(--muted);">Nv.${p.level}</small></span><div class="team-dots">${battle.pTeam.map(u => `<span class="dot ${u.hp <= 0 ? 'ko' : ''}"></span>`).join('')}</div></div><div class="bar-track"><div class="bar-fill fill-hp ${hpClass(p)}" style="width:${pPct}%"></div></div><div style="font-size:0.72rem;margin-top:3px;display:flex;justify-content:space-between;"><span>${p.hp}/${p.maxHp} PS</span><span style="color:var(--gold);">${p.passive.name}</span></div><div class="status-line">${renderStatusBadges(p)}</div></div></div>
+            <div class="fighter-row"><img class="fighter-sprite ${variantClass(p.leaderId, false)}" src="${spriteUrl(p.leaderId, p.level)}" alt="${p.name}" /><div class="fighter-hud"><div class="fighter-name"><span>${p.name} <small style="color:var(--muted);">Nv.${p.level}</small></span><div class="team-dots">${battle.pTeam.map(u => `<span class="dot ${u.hp <= 0 ? 'ko' : ''}"></span>`).join('')}</div></div><div class="bar-track"><div class="bar-fill fill-hp ${hpClass(p)}" style="width:${pPct}%"></div></div><div style="font-size:0.72rem;margin-top:3px;display:flex;justify-content:space-between;"><span>${p.hp}/${p.maxHp} PS</span><span style="color:var(--gold);">${p.passive.name}</span></div><div class="status-line">${renderStatusBadges(p)}</div></div></div>
           </div>
           <div class="battle-last-action" style="margin-top:8px;">${battle.lastAction}</div>
           ${battle.over
@@ -2215,6 +2473,8 @@
     function render() {
       checkDailyReset();
       updateSleepProgress();
+      recalcCosmeticUnlocks(false);
+      applyBackgrounds();
       document.getElementById('ui-coins').textContent = state.coins;
       document.getElementById('ui-tickets').textContent = state.daily.gymTicketsLeft;
       updateCloudBadge();
@@ -2234,8 +2494,17 @@
       });
     }
 
-    setInterval(() => { if (currentTab === 'raise' && state.active) render(); }, 1000);
+    setInterval(() => {
+      if (currentTab === 'raise' && state.active) {
+        document.querySelectorAll('details[data-acc-key]').forEach(d => {
+          accordionOpenByKey[d.dataset.accKey] = d.open;
+        });
+        render();
+      }
+    }, 1000);
+
     render();
   </script>
 </body>
 </html>
+ 
