@@ -151,13 +151,14 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      min-height: 205px;
+      min-height: 260px;
       border-radius: 10px;
-      background-color: rgba(0, 0, 0, 0.45);
+      background-color: rgba(0, 0, 0, 0.55);
       background-image:
-        linear-gradient(rgba(10, 9, 12, 0.28), rgba(10, 9, 12, 0.58)),
+        linear-gradient(rgba(10, 9, 12, 0.22), rgba(10, 9, 12, 0.52)),
         var(--stage-bg, url('sprites/bg_worldwar.jpeg'));
-      background-size: cover;
+      background-size: contain;
+      background-repeat: no-repeat;
       background-position: center;
       border: 1px solid rgba(255,255,255,0.08);
       padding: 12px;
@@ -421,23 +422,28 @@
     .aposento-top img { width: 58px; height: 58px; image-rendering: pixelated; object-fit: contain; cursor: zoom-in; }
 
     .sprite-preview-stage {
-      width: 50vw;
-      max-width: 240px;
-      aspect-ratio: 1 / 1;
+      width: 62vw;
+      max-width: 260px;
+      aspect-ratio: 9 / 14;
       margin: 4px auto 12px;
       display: flex;
       align-items: center;
       justify-content: center;
       border-radius: 12px;
-      background: radial-gradient(circle at 50% 70%, rgba(232,184,75,0.22), rgba(0,0,0,0.55) 72%);
+      background-color: rgba(0, 0, 0, 0.65);
+      background-size: contain;
+      background-repeat: no-repeat;
+      background-position: center;
       border: 1px solid rgba(232,184,75,0.45);
-      padding: 10px;
+      padding: 14px;
+      overflow: hidden;
     }
     .sprite-preview-img {
-      width: 100%;
-      height: 100%;
+      width: 82%;
+      height: 82%;
       object-fit: contain;
       image-rendering: pixelated;
+      filter: drop-shadow(0 8px 8px rgba(0,0,0,0.75));
     }
 
     .arena-field {
@@ -874,6 +880,7 @@
     let selectedGymUnitUid = null;
     let battle = null;
     let accordionOpenByKey = {};
+    let selectMenuOpen = false;
 
     function zeroStats() { return { hp: 0, atk: 0, def: 0, spAtk: 0, spd: 0 }; }
 
@@ -1083,6 +1090,7 @@
     }
 
     function equipBackground(bgId) {
+      selectMenuOpen = false;
       if (!state.unlockedBgIds.includes(bgId)) return toast('Ese fondo aún no está desbloqueado.');
       state.equippedBgId = bgId;
       saveState();
@@ -1106,7 +1114,10 @@
             <span>🖼️ Fondo de crianza</span>
             <span>${state.unlockedBgIds.length - 1}/${LEADERS.length} líderes</span>
           </div>
-          <select class="bg-select" onchange="equipBackground(this.value)">
+          <select class="bg-select"
+            onfocus="selectMenuOpen = true"
+            onblur="selectMenuOpen = false"
+            onchange="equipBackground(this.value)">
             <option value="default" ${state.equippedBgId === 'default' ? 'selected' : ''}>Base — Guerra Mundial (desbloqueado)</option>
             ${LEADERS.map(l => {
               const bgId = 'leader_' + l.id;
@@ -1508,9 +1519,10 @@
       if (!u) return;
       const tpl = LEADERS.find(l => l.id === u.leaderId);
       const stg = stageForLevel(u.level);
+      const leaderBg = `linear-gradient(rgba(10, 9, 12, 0.18), rgba(10, 9, 12, 0.45)), url('sprites/bg_${u.leaderId}.jpg'), url('sprites/bg_worldwar.jpeg')`;
       document.getElementById('modal-content').innerHTML = `
         <div class="modal-header"><h3>${tpl.name} · Nv. ${u.level}</h3><button style="padding:4px 10px;" onclick="closeModal()">✕</button></div>
-        <div class="sprite-preview-stage"><img class="sprite-preview-img ${variantClass(u.leaderId, false)}" src="${spriteUrl(u.leaderId, u.level)}" alt="${tpl.name}" /></div>
+        <div class="sprite-preview-stage" style="background-image:${leaderBg};"><img class="sprite-preview-img ${variantClass(u.leaderId, false)}" src="${spriteUrl(u.leaderId, u.level)}" alt="${tpl.name}" /></div>
         <div class="subinfo"><span>Etapa ${stg} (${stageTitle(stg)})</span><span>${tpl.bando === 'right' ? 'Derecha' : 'Izquierda'} · ${u.personality.name}</span></div>
         <div class="passive-box"><strong>Pasiva — ${tpl.passive.name}:</strong> ${tpl.passive.desc}</div>
         ${renderAppearanceAccordion(u.leaderId, 'preview_' + u.uid, false, u.uid)}
@@ -2614,6 +2626,9 @@
     }
 
     setInterval(() => {
+      const tag = document.activeElement?.tagName;
+      if (selectMenuOpen || tag === 'SELECT' || tag === 'INPUT') return;
+      if (document.getElementById('modal')?.classList.contains('open')) return;
       if (currentTab === 'raise' && state.active) {
         document.querySelectorAll('details[data-acc-key]').forEach(d => {
           accordionOpenByKey[d.dataset.accKey] = d.open;
