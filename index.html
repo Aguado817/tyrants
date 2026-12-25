@@ -151,14 +151,13 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      min-height: 260px;
+      min-height: 240px;
       border-radius: 10px;
       background-color: rgba(0, 0, 0, 0.55);
       background-image:
         linear-gradient(rgba(10, 9, 12, 0.22), rgba(10, 9, 12, 0.52)),
         var(--stage-bg, url('sprites/bg_worldwar.jpeg'));
-      background-size: contain;
-      background-repeat: no-repeat;
+      background-size: cover;
       background-position: center;
       border: 1px solid rgba(255,255,255,0.08);
       padding: 12px;
@@ -422,17 +421,16 @@
     .aposento-top img { width: 58px; height: 58px; image-rendering: pixelated; object-fit: contain; cursor: zoom-in; }
 
     .sprite-preview-stage {
-      width: 62vw;
+      width: 68vw;
       max-width: 260px;
-      aspect-ratio: 9 / 14;
+      aspect-ratio: 1 / 1;
       margin: 4px auto 12px;
       display: flex;
       align-items: center;
       justify-content: center;
       border-radius: 12px;
       background-color: rgba(0, 0, 0, 0.65);
-      background-size: contain;
-      background-repeat: no-repeat;
+      background-size: cover;
       background-position: center;
       border: 1px solid rgba(232,184,75,0.45);
       padding: 14px;
@@ -1100,9 +1098,7 @@
 
     function applyBackgrounds() {
       const bgId = state.unlockedBgIds.includes(state.equippedBgId) ? state.equippedBgId : 'default';
-      const url = bgUrlForId(bgId);
-      const fallback = "url('sprites/bg_worldwar.jpeg')";
-      const val = bgId === 'default' ? fallback : `url('${url}'), ${fallback}`;
+      const val = `url('${bgUrlForId(bgId)}')`;
       document.documentElement.style.setProperty('--bg-image', val);
       document.documentElement.style.setProperty('--stage-bg', val);
     }
@@ -1519,7 +1515,7 @@
       if (!u) return;
       const tpl = LEADERS.find(l => l.id === u.leaderId);
       const stg = stageForLevel(u.level);
-      const leaderBg = `linear-gradient(rgba(10, 9, 12, 0.18), rgba(10, 9, 12, 0.45)), url('sprites/bg_${u.leaderId}.jpg'), url('sprites/bg_worldwar.jpeg')`;
+      const leaderBg = `linear-gradient(rgba(10, 9, 12, 0.18), rgba(10, 9, 12, 0.45)), url('sprites/bg_${u.leaderId}.jpg')`;
       document.getElementById('modal-content').innerHTML = `
         <div class="modal-header"><h3>${tpl.name} · Nv. ${u.level}</h3><button style="padding:4px 10px;" onclick="closeModal()">✕</button></div>
         <div class="sprite-preview-stage" style="background-image:${leaderBg};"><img class="sprite-preview-img ${variantClass(u.leaderId, false)}" src="${spriteUrl(u.leaderId, u.level)}" alt="${tpl.name}" /></div>
